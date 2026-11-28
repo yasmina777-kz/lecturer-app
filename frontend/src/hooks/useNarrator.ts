@@ -80,58 +80,6 @@ export function useNarrator(
         }
       };
       try {
-        if (provider === "azure") {
-          release();
-          const text = p.chunks[p.index];
-          const key = `${language}|${gender}|${text}`;
-          let blob = cache.current.get(key);
-          if (!blob) {
-            controller.current = new AbortController();
-            const response = await fetch("/api/speech", {
-              method: "POST",
-              credentials: "include",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ text, language, gender }),
-              signal: controller.current.signal,
-            });
-            if (!response.ok) {
-              const error = await response.json().catch(() => ({}));
-              throw new Error(
-                t(error.message || "") ||
-                  t("Голосовой сервис недоступен. Попробуйте ещё раз."),
-              );
-            }
-            blob = await response.blob();
-            if (cache.current.size >= 30)
-              cache.current.delete(cache.current.keys().next().value!);
-            cache.current.set(key, blob);
-          }
-          if (token !== generation.current) return;
-          audioUrl.current = URL.createObjectURL(blob);
-          const player = new Audio(audioUrl.current);
-          audio.current = player;
-          player.playbackRate = rate;
-          player.onended = next;
-          player.onplaying = () => {
-            if (token === generation.current) setSpeaking(true);
-          };
-          player.onpause = player.onwaiting = () => {
-            if (token === generation.current) setSpeaking(false);
-          };
-          player.onerror = () => {
-            if (token === generation.current) {
-              setSpeaking(false);
-              setActive(false);
-              setSpeechError(
-                t(
-                  "Не удалось воспроизвести голос. Нажмите «Продолжить» или читайте текст слайда.",
-                ),
-              );
-            }
-          };
-          await player.play();
-          return;
-        }
         if (!supported)
           throw new Error(
             t(

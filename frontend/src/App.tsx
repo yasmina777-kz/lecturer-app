@@ -42,12 +42,10 @@ const LivePracticePage = lazyPage(() => import("./pages/LivePractice").then(m =>
 const SignUnderstandingPage = lazyPage(() => import("./pages/SignActivities").then(m => ({default:m.SignUnderstandingPage})));
 const SignHelpPage = lazyPage(() => import("./pages/SignWorkspace").then(m => ({default:m.SignHelpPage})));
 import { LibraryPage } from "./pages/LibraryPage";
-import { CreatePage } from "./pages/CreatePage";
 import { LecturePlayerPage } from "./pages/LecturePlayerPage";
 import { GroupsPage } from "./pages/GroupsPage";
 import { KnowledgePage } from "./pages/KnowledgePage";
 const LocalMentorPage = lazyPage(() => import("./pages/LocalMentorPage").then(m => ({default:m.LocalMentorPage})));
-const CoursesPage = lazyPage(() => import("./pages/CoursesPage").then(m => ({default:m.CoursesPage})));
 const ReportsPage = lazyPage(() => import("./pages/ReportsPage").then(m => ({default:m.ReportsPage})));
 import { SettingsPage } from "./pages/SettingsPage";
 const AdminPage = lazyPage(() => import("./pages/AdminPage").then(m => ({default:m.AdminPage})));
@@ -85,7 +83,6 @@ function ScrollReset() {
   }, [pathname, hash]);
   return null;
 }
-function CoursesRoute() { const location = useLocation(); return <CoursesPage key={location.search}/>; }
 function PlayerRoute() { const location = useLocation(); return <LecturePlayerPage key={location.pathname} />; }
 import { useLanguage } from "./i18n";
 export function App() {
@@ -116,7 +113,7 @@ export function App() {
             <Route path="avatar-woman" element={<Navigate to="/text-to-sign" replace />} />
 
             <Route path="library" element={<LibraryPage />} />
-            <Route path="create" element={<CreatePage />} />
+            <Route path="create" element={<Navigate to="/learn" replace />} />
             <Route path="lectures/:id" element={<PlayerRoute />} />
             <Route path="practice" element={<SignPracticePage />} />
             <Route path="recognition" element={<Navigate to="/text-to-sign" replace />} />
@@ -140,7 +137,7 @@ export function App() {
             <Route path="live-practice" element={<LivePracticePage />} />
             <Route path="knowledge" element={<KnowledgePage />} />
             <Route path="groups" element={<GroupsPage />} />
-            <Route path="courses" element={<CoursesRoute />} />
+            <Route path="courses" element={<Navigate to="/learn" replace />} />
             <Route element={<ProtectedRoute teacher />}><Route path="reports" element={<ReportsPage />} /></Route>
             <Route path="settings" element={<SettingsPage />} />
             <Route path="help" element={<SignHelpPage />} />

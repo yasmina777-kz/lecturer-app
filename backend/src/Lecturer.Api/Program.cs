@@ -43,9 +43,6 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     else o.UseSqlite($"Data Source={Path.Combine(dataDir, "lecturer.db")}");
 });
 builder.Services.AddScoped<SessionService>();
-builder.Services.AddScoped<UsageBudget>();
-builder.Services.AddHttpClient<SpeechService>(c => c.Timeout = TimeSpan.FromSeconds(40));
-builder.Services.AddHttpClient<AiService>(c => { c.BaseAddress = new Uri((builder.Configuration["AI:BaseUrl"] ?? "https://api.openai.com/v1/").TrimEnd('/') + "/"); c.Timeout = TimeSpan.FromSeconds(150); });
 builder.Services.AddHttpClient<KrslProxyService>(c => c.Timeout = TimeSpan.FromSeconds(100));
 builder.Services.AddControllers();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
@@ -145,7 +142,7 @@ app.Use(async (ctx, next) =>
         { ctx.Response.StatusCode = 403; await ctx.Response.WriteAsJsonAsync(new { message = "Недопустимый источник запроса." }); return; }
     }
     try { await next(); }
-    catch (HttpRequestException) { ctx.Response.StatusCode = 502; await ctx.Response.WriteAsJsonAsync(new { message = "Нет связи с AI-провайдером. Попробуйте позже." }); }
+    catch (HttpRequestException) { ctx.Response.StatusCode = 502; await ctx.Response.WriteAsJsonAsync(new { message = "Нет связи с внешним сервисом. Попробуйте позже." }); }
     catch (ServiceException e) { ctx.Response.StatusCode = e.Status; await ctx.Response.WriteAsJsonAsync(new { message = e.Message }); }
     catch (OperationCanceledException) when (!ctx.RequestAborted.IsCancellationRequested) { ctx.Response.StatusCode = 504; await ctx.Response.WriteAsJsonAsync(new { message = "Сервис отвечает слишком долго. Попробуйте ещё раз." }); }
     catch (Exception e) when (e is not OperationCanceledException) { app.Logger.LogError(e, "Request failed"); ctx.Response.StatusCode = 500; await ctx.Response.WriteAsJsonAsync(new { message = "Не удалось выполнить запрос. Попробуйте ещё раз." }); }
@@ -209,7 +206,7 @@ app.MapPost("/api/krsl/recognize", async (KrslProxyService proxy, HttpContext co
         return Results.Json(new { detail = "Сервис распознавания фраз отвечает слишком долго." }, statusCode: 504);
     }
 }).RequireAuthorization().RequireRateLimiting("speech");
-app.MapGet("/api/capabilities", (AiService ai, SpeechService speech) => Results.Ok(new { aiConfigured = ai.Available, speech = speech.Available ? "azure" : "browser", uploadFormats = new[] { "pdf", "docx", "pptx", "txt", "md" } })).RequireAuthorization();
+app.MapGet("/api/capabilities", () => Results.Ok(new { aiConfigured = false, speech = "browser", uploadFormats = new[] { "pdf", "docx", "pptx", "txt", "md" } })).RequireAuthorization();
 app.MapControllers();
 // Serve the bundled React app on the same origin as the API in the cloud image.
 if (Directory.Exists(Path.Combine(app.Environment.ContentRootPath, "wwwroot")))

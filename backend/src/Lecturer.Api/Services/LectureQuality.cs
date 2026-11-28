@@ -9,7 +9,7 @@ public static class LectureQuality
     {
         var checks = new List<QualityCheck>();
         checks.Add(new("slides", l.Slides.Count > 0 ? "pass" : "error", l.Slides.Count));
-        var narrated = l.Slides.Count(s => AiPricing.Words(s.NarrationText) >= 40);
+        var narrated = l.Slides.Count(s => TextStats.Words(s.NarrationText) >= 40);
         checks.Add(new("narration", narrated == l.Slides.Count && narrated > 0 ? "pass" : "error", narrated, l.Slides.Count));
         var aligned = 0; var reviewNotes = new List<string>();
         var visual = 0; var evidence = 0; var valid = 0;
@@ -37,8 +37,8 @@ public static class LectureQuality
         } catch (Exception e) when (e is JsonException or InvalidOperationException) { }
         checks.Add(new("quiz", quizValid ? "pass" : "error", quiz));
         checks.Add(new("tasks", tasksValid ? "pass" : "error", tasks));
-        checks.Add(new("summary", AiPricing.Words(l.Summary) >= 30 ? "pass" : "warning"));
-        var minutes = (AiPricing.Words(l.Introduction) + l.Slides.Sum(s => AiPricing.Words(s.NarrationText))) / 110d;
+        checks.Add(new("summary", TextStats.Words(l.Summary) >= 30 ? "pass" : "warning"));
+        var minutes = (TextStats.Words(l.Introduction) + l.Slides.Sum(s => TextStats.Words(s.NarrationText))) / 110d;
         checks.Add(new("duration", l.TargetMinutes > 0 && Math.Abs(minutes - l.TargetMinutes) <= l.TargetMinutes * .3 ? "pass" : "warning", (int)Math.Round(minutes), l.TargetMinutes));
         checks.Add(new(source.Length == 0 ? "source_missing" : "source_quotes", source.Length > 0 && evidence == l.Slides.Count && evidence > 0 ? "pass" : "warning", evidence, l.Slides.Count));
         if (source.Length > 0) checks.Add(new("source_alignment", aligned == l.Slides.Count && aligned > 0 ? "pass" : "warning", aligned, l.Slides.Count, string.Join("\n", reviewNotes)));

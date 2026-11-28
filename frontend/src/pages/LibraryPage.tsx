@@ -28,10 +28,6 @@ export function LibraryPage() {
           <h1>{t("Мои лекции")}</h1>
           <p>{t("Все темы, к которым хочется вернуться.")}</p>
         </div>
-        <Link className="button primary" to="/create">
-          <Plus size={18} />
-          {t("Новая лекция")}
-        </Link>
       </div>
       <div className="library-toolbar">
         <div className="tabs">
@@ -80,12 +76,7 @@ export function LibraryPage() {
           text={
             search
               ? t("Попробуйте другой запрос.")
-              : t("Создайте лекцию или выберите другую вкладку.")
-          }
-          action={
-            <Link to="/create" className="button primary">
-              {t("Создать лекцию")}
-            </Link>
+              : t("Выберите другую вкладку.")
           }
         />
       )}

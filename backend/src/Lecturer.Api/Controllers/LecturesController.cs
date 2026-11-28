@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lecturer.Api.Controllers;
 [ApiController, Route("api/lectures"), Authorize]
-public class LecturesController(AppDbContext db, AiService ai) : ControllerBase
+public class LecturesController(AppDbContext db) : ControllerBase
 {
     private Guid Uid => SessionService.UserId(User);
     private IQueryable<Lecture> Accessible => LectureAccess.Readable(db, Uid, User.IsInRole("Admin"));
@@ -19,7 +19,7 @@ public class LecturesController(AppDbContext db, AiService ai) : ControllerBase
     {
         var progress = await db.Progress.Where(p => p.UserId == Uid).ToDictionaryAsync(p => p.LectureId, ct);
         var lectures = await Accessible.Include(l => l.Slides).OrderByDescending(l => l.CreatedAt).ToListAsync(ct);
-        return Ok(lectures.Select(l => new { l.Id, l.Language, AvatarId = TeachingPreferences.VisibleAvatar(l.AvatarId, l.VoiceGender), l.VoiceGender, l.AvatarStyle, l.Title, l.Description, l.Subject, l.Level, l.IsDemo, l.IsPublished, l.CreatedAt, l.OwnerId, slideCount = l.Slides.Count, l.TargetMinutes, duration = Math.Max(1, (int)Math.Ceiling((AiPricing.Words(l.Introduction) + l.Slides.Sum(s => AiPricing.Words(s.NarrationText))) / 110d)), progress = progress.GetValueOrDefault(l.Id) }));
+        return Ok(lectures.Select(l => new { l.Id, l.Language, AvatarId = TeachingPreferences.VisibleAvatar(l.AvatarId, l.VoiceGender), l.VoiceGender, l.AvatarStyle, l.Title, l.Description, l.Subject, l.Level, l.IsDemo, l.IsPublished, l.CreatedAt, l.OwnerId, slideCount = l.Slides.Count, l.TargetMinutes, duration = Math.Max(1, (int)Math.Ceiling((TextStats.Words(l.Introduction) + l.Slides.Sum(s => TextStats.Words(s.NarrationText))) / 110d)), progress = progress.GetValueOrDefault(l.Id) }));
     }
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id, CancellationToken ct)
@@ -36,7 +36,7 @@ public class LecturesController(AppDbContext db, AiService ai) : ControllerBase
             l.Subject,
             l.Level,
             l.TargetMinutes,
-            estimatedMinutes = Math.Round((AiPricing.Words(l.Introduction) + l.Slides.Sum(s => AiPricing.Words(s.NarrationText))) / 110d, 1),
+            estimatedMinutes = Math.Round((TextStats.Words(l.Introduction) + l.Slides.Sum(s => TextStats.Words(s.NarrationText))) / 110d, 1),
             l.Introduction,
             l.Summary,
             l.ExercisesJson,
@@ -55,22 +55,6 @@ public class LecturesController(AppDbContext db, AiService ai) : ControllerBase
     {
         var l = await db.Lectures.Include(l => l.Slides).FirstOrDefaultAsync(l => l.Id == id && (l.OwnerId == Uid || User.IsInRole("Admin")), ct);
         return l == null ? NotFound() : Ok(LectureQuality.Check(l));
-    }
-    [HttpPost, RequestSizeLimit(11_000_000), EnableRateLimiting("ai")]
-    public async Task<IActionResult> Create([FromForm] CreateLectureRequest dto, CancellationToken ct)
-    {
-        if (dto.File == null && string.IsNullOrWhiteSpace(dto.Topic)) return BadRequest(new { message = "Укажите тему или загрузите материал." });
-        if (!new[] { "Начальный", "Средний", "Продвинутый" }.Contains(dto.Level)) return BadRequest(new { message = "Неизвестный уровень." });
-        if (!new[] { 5, 10, 15, 20, 30 }.Contains(dto.DurationMinutes)) return BadRequest(new { message = "Выберите длительность: 5, 10, 15, 20 или 30 минут." });
-        var material = dto.File == null ? "" : await MaterialReader.Read(dto.File, ct);
-        var owner = (await db.Users.FindAsync(new object[] { Uid }, ct))!;
-        var language = dto.Language ?? owner.TeachingLanguage;
-        if (!TeachingPreferences.LanguageValid(language)) return BadRequest(new { message = "Выберите русский, английский или казахский язык." });
-        var lecture = await ai.Generate(dto.Topic?.Trim() ?? "Объясни материал", material, dto.Level, dto.DurationMinutes, language, Uid, Guid.NewGuid(), ct);
-        lecture.Language = language; lecture.AvatarId = TeachingPreferences.VisibleAvatar(owner.AvatarId, owner.VoiceGender); lecture.VoiceGender = owner.VoiceGender; lecture.AvatarStyle = owner.AvatarStyle;
-        lecture.OwnerId = Uid; lecture.SourceName = dto.File == null ? "Тема" : Path.GetFileName(dto.File.FileName);
-        db.Lectures.Add(lecture); await db.SaveChangesAsync(ct);
-        return Created($"/api/lectures/{lecture.Id}", new { lecture.Id });
     }
     [HttpPut("{id:guid}/progress")]
     public async Task<IActionResult> Progress(Guid id, ProgressRequest dto, CancellationToken ct)

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 namespace Lecturer.Api.Controllers;
 [ApiController, Route("api/admin"), Authorize(Roles = "Admin")]
-public class AdminController(AppDbContext db, AiService ai, SpeechService speech) : ControllerBase
+public class AdminController(AppDbContext db) : ControllerBase
 {
     [HttpGet("overview")]
     public async Task<IActionResult> Overview(CancellationToken ct) => Ok(new
@@ -15,9 +15,6 @@ public class AdminController(AppDbContext db, AiService ai, SpeechService speech
         lectures = await db.Lectures.CountAsync(ct),
         questions = await db.Questions.CountAsync(ct),
         completed = await db.Progress.CountAsync(p => p.Completed, ct),
-        aiConfigured = ai.Available,
-        aiModel = ai.Model,
-        speech = speech.Available ? "azure" : "browser",
         database = db.Database.ProviderName,
         recentQuestions = await db.Questions.OrderByDescending(q => q.CreatedAt).Take(8).Join(db.Lectures, q => q.LectureId, l => l.Id, (q, l) => new { q.Id, q.QuestionText, q.CreatedAt, lectureTitle = l.Title }).ToListAsync(ct)
     });

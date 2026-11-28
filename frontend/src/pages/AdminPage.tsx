@@ -1,10 +1,8 @@
 import { lazyPage } from "../lazyPage";
 import { Suspense } from "react";
-const AutomationPanel = lazyPage(() => import("../components/AutomationPanel").then(m => ({default:m.AutomationPanel})));
 import { at } from "../i18n/automation";
 import { useNavigate } from "react-router-dom";
 import { AdminAudience } from "../components/AdminAudience";
-import { AiUsagePanel } from "../components/AiUsagePanel";
 import { t, getLanguage } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -120,8 +118,6 @@ export function AdminPage() {
           ["users", t("Пользователи")],
           ["lectures", t("Лекции")],
           ["system", t("Сервисы")],
-          ["usage", t("Расход AI")],
-          ["automation", at("Автоматизация", "Automation", "Автоматтандыру")],
         ].map(([key, title]) => (
           <button
             key={key}
@@ -146,8 +142,6 @@ export function AdminPage() {
         )
       ) : (
         <>
-          {tab === "usage" && <AiUsagePanel />}
-          {tab === "automation" && <Suspense fallback={<Loading/>}><AutomationPanel /></Suspense>}
           {tab === "overview" && (
             <>
               <AdminAudience users={users} updatedAt={updatedAt} refreshing={refreshing} onRefresh={load} />

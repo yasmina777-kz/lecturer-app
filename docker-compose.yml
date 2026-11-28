@@ -20,9 +20,6 @@ services:
     environment:
       Database__Provider: Postgres
       ConnectionStrings__Default: "Host=postgres;Database=lecturer;Username=lecturer;Password=${POSTGRES_PASSWORD}"
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
-      AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-}
       AI__Model: ${AI__Model:-gpt-4o-mini}
       AI__BaseUrl: ${AI__BaseUrl:-https://api.openai.com/v1/}
       AI__TranscriptionModel: ${AI__TranscriptionModel:-whisper-1}
