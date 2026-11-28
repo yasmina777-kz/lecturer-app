@@ -1152,3 +1152,17 @@ button.ksl-topic-card { padding: 0; text-align: left; font: inherit; cursor: poi
   & button.lvl-tab[aria-selected="true"] .lvl-label { color: var(--p-text); }
   & button.lvl-tab[aria-selected="true"]::after { background: var(--p-blue); }
 }
+
+/* Selected level gets its own colour. */
+:root .product-ui[data-product-ui][data-product-theme] .course .course-levels {
+  & button.lvl-tab[data-level="A1"] { --lc: #2e6bff; }
+  & button.lvl-tab[data-level="A2"] { --lc: #12a37b; }
+  & button.lvl-tab[data-level="B1"] { --lc: #7c5cff; }
+  & button.lvl-tab[data-level="B2"] { --lc: #f08c00; }
+  & button.lvl-tab { border-radius: 14px 14px 0 0; transition: background .2s; }
+  & button.lvl-tab:hover .lvl-label b { color: var(--lc); }
+  & button.lvl-tab[aria-selected="true"] { background: color-mix(in srgb, var(--lc) 9%, transparent) !important; }
+  & button.lvl-tab[aria-selected="true"] .lvl-label b { color: var(--lc); }
+  & button.lvl-tab[aria-selected="true"] .lvl-label, & button.lvl-tab[aria-selected="true"] .lvl-count { color: color-mix(in srgb, var(--lc) 75%, var(--p-text)); }
+  & button.lvl-tab[aria-selected="true"]::after { background: var(--lc); left: 0; right: 0; }
+}
