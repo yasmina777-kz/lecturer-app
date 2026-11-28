@@ -125,9 +125,9 @@ export default function LandingPage() {
                 </h1>
                 <p>
                   {at(
-                    "Короткие уроки с носителями языка, 3D-аватар, которого можно замедлить и повернуть, и камера, которая подскажет, верно ли вы показали жест.",
-                    "Short lessons with native signers, a 3D avatar you can slow down and rotate, and a camera that tells you whether your sign is right.",
-                    "Ана тілі иелерімен қысқа сабақтар, баяулатып әрі бұруға болатын 3D-аватар және ымды дұрыс көрсеткеніңізді айтатын камера.",
+                    "Уроки с носителями языка, 3D-аватар и проверка жестов камерой.",
+                    "Lessons with native signers, a 3D avatar and camera checks of your signs.",
+                    "Ана тілі иелерімен сабақтар, 3D-аватар және камерамен тексеру.",
                   )}
                 </p>
                 <div className="lp-actions">

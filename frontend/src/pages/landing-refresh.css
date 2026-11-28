@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap");
 /* Landing refresh: the glass ribbon stays only in the hero (the design's signature);
  * secondary cards get calm tinted surfaces. Sticky header with scroll state,
  * entrance motion and an active-section indicator. */
@@ -191,22 +190,28 @@
 
 /* Final call to action: the meadow from the hero, softly faded, instead of the ribbon. */
 :root .landing-surface[data-product-ui][data-product-theme] .landing-site {
-  & .mentor-final { min-height: 420px; }
-  & .landing-final-hands.landing-final-meadow {
-    position: absolute; z-index: -1; inset: 0; right: auto; bottom: auto; width: 100%; height: 100%;
-    object-fit: cover; object-position: 50% 85%; opacity: .55; transform: none !important; animation: none !important;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 45%); mask-image: linear-gradient(180deg, transparent 0%, #000 45%);
+  & .mentor-final { min-height: 560px; margin-bottom: 0 !important; padding-bottom: 200px !important; }
+  & .mentor-final::after {
+    content: ""; display: block !important; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(180deg, transparent 55%, rgba(14, 20, 40, .55) 100%);
   }
+  & .landing-final-hands.landing-final-meadow {
+    position: absolute; z-index: -2; inset: 0; right: auto; bottom: auto; width: 100%; height: 100%;
+    object-fit: cover; object-position: 50% 70%; opacity: 1; transform: none !important; animation: none !important;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 30%); mask-image: linear-gradient(180deg, transparent 0%, #000 30%);
+  }
+  /* Footer sits on the photo at the very bottom of the page. */
+  & .mentor-footer { position: relative; z-index: 3; margin-top: -170px; border-top: 0; color: #fff; padding-bottom: 32px; }
+  & .mentor-footer :is(a, p, span, small, .brand, .brand span) { color: #fff !important; }
+  & .mentor-footer a:hover { opacity: .8; }
 }
 
-/* Type: serif display headings (Playfair Display) with Manrope text; calmer sizes. */
+/* Type: platform font (Manrope), calmer sizes. */
 :root .landing-surface[data-product-ui][data-product-theme] .landing-site {
-  --lr-serif: "Playfair Display", "Prata", Georgia, serif;
-  & .lp-scene-copy h1 { font-family: var(--lr-serif); font-weight: 500; font-size: clamp(38px, 4.6vw, 64px); line-height: 1.08; letter-spacing: -0.015em; white-space: normal; }
-  & .lp-scene-copy h1 em { font-style: italic; color: var(--p-blue); }
-  & .lp-scene-copy p { font-size: 17px; max-width: 540px; }
-  & main h2, & .mentor-section-heading h2, & .mentor-final h2 { font-family: var(--lr-serif); font-weight: 500; letter-spacing: -0.01em; line-height: 1.12; font-size: clamp(28px, 2.5vw, 38px) !important; }
-  & main h2 span { font-family: inherit; }
+  & .lp-scene-copy h1 { font-weight: 700; font-size: clamp(38px, 4.6vw, 64px); line-height: 1.04; letter-spacing: -0.035em; white-space: normal; }
+  & .lp-scene-copy h1 em { font-style: normal; color: var(--p-blue); }
+  & .lp-scene-copy p { font-size: 17px; max-width: 520px; }
+  & main h2, & .mentor-section-heading h2, & .mentor-final h2 { font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; font-size: clamp(28px, 2.5vw, 38px) !important; }
   & .mentor-section-heading p, & .universe-copy p, & .project-intro-copy p, & .audience-copy p { font-size: 16px !important; line-height: 1.55; }
   & .mentor-kicker { font-size: 12px !important; letter-spacing: .1em; }
   & .lang-photo-body h3, & .feature-story-copy h3, & .audience-copy h3 { font-size: 20px; }
@@ -217,33 +222,30 @@
   & .lang-panel {
     --tint: #2e6bff; position: relative; overflow: hidden; isolation: isolate; display: grid; gap: 14px; align-content: start;
     padding: 30px 32px 30px; border-radius: 28px; border: 1px solid color-mix(in srgb, var(--tint) 16%, transparent);
-    background: linear-gradient(150deg, color-mix(in srgb, var(--tint) 12%, var(--p-surface)) 0%, color-mix(in srgb, var(--tint) 4%, var(--p-surface)) 70%);
+    background: var(--p-surface); border-color: var(--p-line); border-top: 4px solid var(--tint);
     transition: transform .3s ease, box-shadow .3s ease;
   }
   & .lang-panel.is-ksl { --tint: #0f9b8e; }
-  & .lang-panel:hover { transform: translateY(-3px); box-shadow: 0 26px 50px -32px color-mix(in srgb, var(--tint) 60%, transparent); }
-  & .lang-panel-mark {
-    position: absolute; z-index: -1; right: -10px; bottom: -40px; font-family: var(--lr-serif); font-style: italic; font-weight: 600;
-    font-size: 190px; line-height: 1; color: color-mix(in srgb, var(--tint) 10%, transparent); pointer-events: none; transition: transform .6s ease;
-  }
-  & .lang-panel:hover .lang-panel-mark { transform: translateX(-12px); }
-  & .lang-panel-tag { justify-self: start; padding: 5px 12px; border-radius: 999px; background: var(--tint); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
-  & .lang-panel h3 { margin: 0; font-family: var(--lr-serif); font-weight: 500; font-size: 28px; letter-spacing: -0.01em; }
+  & .lang-panel:hover { transform: translateY(-3px); box-shadow: 0 20px 40px -28px #10182840; }
+  & .lang-panel-mark { display: none !important; }
+  & .lang-panel-tag { justify-self: start; padding: 5px 12px; border-radius: 999px; background: color-mix(in srgb, var(--tint) 12%, var(--p-surface)); color: var(--tint); font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+  & .lang-panel h3 { margin: 0; font-weight: 700; font-size: 24px; letter-spacing: -0.02em; }
   & .lang-panel-stats { display: flex; gap: 32px; padding: 6px 0 4px; }
   & .lang-panel-stats div { display: grid; gap: 2px; }
-  & .lang-panel-stats b { font-size: 40px; font-weight: 750; letter-spacing: -0.03em; line-height: 1; color: var(--tint); }
+  & .lang-panel-stats b { font-size: 34px; font-weight: 750; letter-spacing: -0.03em; line-height: 1; color: var(--p-text); }
   & .lang-panel-stats span { font-size: 13px; color: var(--p-muted); }
   & .lang-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
   & .lang-panel li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.45; color: var(--p-text); }
   & .lang-panel li svg { flex-shrink: 0; margin-top: 2px; color: var(--tint); }
   & .lang-panel-cta {
     justify-self: start; display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; height: 44px; padding: 0 20px; border-radius: 999px;
-    background: var(--tint); color: #fff; font-weight: 650; font-size: 15px; text-decoration: none; transition: transform .2s, filter .2s;
+    background: var(--p-primary); color: var(--p-on-primary); font-weight: 650; font-size: 15px; text-decoration: none; transition: transform .2s, filter .2s;
   }
   & .lang-panel-cta:hover { transform: translateY(-1px); filter: brightness(1.06); }
   @media (max-width: 720px) {
     & .lang-panel { padding: 24px 22px; }
-    & .lang-panel-mark { font-size: 130px; }
+    & .lang-panel-mark { display: none !important; }
+  & .lang-panel-mark-old { font-size: 130px; }
     & .lang-panel-stats b { font-size: 32px; }
   }
 }
