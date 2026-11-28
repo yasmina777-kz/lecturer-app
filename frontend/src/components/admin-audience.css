@@ -266,3 +266,33 @@
   box-shadow: inset 0 0 0 1px var(--accent);
   border-bottom: 0;
 }
+
+/* Compact overview: no empty charts, roles as one bar, recent list beside. */
+.admin-audience .aud-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; }
+.admin-audience .aud-side { display: grid; gap: 16px; }
+.admin-audience .aud-card { padding: 18px 20px; margin: 0; }
+.admin-audience .aud-card h3 { margin: 0 0 12px; font-size: 16px; }
+.admin-audience .aud-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.admin-audience .aud-card-head h3 { margin: 0; }
+.admin-audience .aud-period { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--p-subtle, #f0f1f5); }
+.admin-audience .aud-period button { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--p-muted, #667085); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.admin-audience .aud-period button[aria-pressed="true"] { background: var(--p-surface, #fff); color: var(--p-text, #14171f); box-shadow: 0 1px 3px #10182814; }
+.admin-audience .aud-reg-total { margin: 4px 0 10px; color: var(--p-muted, #667085); font-size: 13px; }
+.admin-audience .aud-reg-total b { font-size: 26px; color: var(--p-text, #14171f); margin-right: 4px; }
+.admin-audience .aud-bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; padding-bottom: 2px; border-bottom: 1px solid var(--p-line, #e5e7ee); }
+.admin-audience .aud-bars span { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.admin-audience .aud-bars i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--p-blue, #2e6bff); opacity: .85; }
+.admin-audience .aud-axis { display: flex; justify-content: space-between; margin-top: 6px; color: var(--p-muted, #667085); font-size: 12px; }
+.admin-audience .aud-empty { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; padding: 14px; border-radius: 12px; background: var(--p-subtle, #f0f1f5); color: var(--p-muted, #667085); font-size: 14px; }
+.admin-audience .aud-stack { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--p-subtle, #f0f1f5); gap: 2px; margin-bottom: 12px; }
+.admin-audience .aud-roles ul, .admin-audience .aud-recent ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.admin-audience .aud-roles li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.admin-audience .aud-roles li i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.admin-audience .aud-roles li span { flex: 1; }
+.admin-audience .aud-recent li { display: flex; align-items: center; gap: 10px; }
+.admin-audience .aud-initial { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--p-blue-soft, #eaf0ff); color: var(--p-blue, #2e6bff); font-weight: 700; font-size: 13px; flex-shrink: 0; }
+.admin-audience .aud-name { flex: 1; min-width: 0; display: grid; }
+.admin-audience .aud-name b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-audience .aud-name small { font-size: 12px; color: var(--p-muted, #667085); }
+.admin-audience .aud-recent time { font-size: 12px; color: var(--p-muted, #667085); white-space: nowrap; }
+@media (max-width: 900px) { .admin-audience .aud-grid { grid-template-columns: 1fr; } }

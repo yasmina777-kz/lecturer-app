@@ -30,12 +30,6 @@ export function AdminAudience({
     at("Администраторы", "Administrators", "Әкімшілер"),
   ];
   const colors = ["#78c5b0", "#91bce8", "#e7ba77"];
-  let position = 0;
-  const segments = data.roles.map((r, i) => {
-    const from = position;
-    position += data.total ? (r.count / data.total) * 100 : 0;
-    return `${colors[i]} ${from}% ${position}%`;
-  });
   const dateLabel = (date: string) =>
     new Date(date + "T00:00:00Z").toLocaleDateString(getLanguage(), {
       day: "numeric",
@@ -113,171 +107,84 @@ export function AdminAudience({
           </div>
         ))}
       </div>
-      <div className="audience-charts">
-        <div className="panel audience-registrations">
-          <div className="audience-chart-heading">
-            <div>
-              <h3>
-                {at(
-                  "Новые регистрации",
-                  "New registrations",
-                  "Жаңа тіркелулер",
-                )}
-              </h3>
-              <p>
-                {at("По дням · UTC", "By day · UTC", "Күндер бойынша · UTC")}
-              </p>
+      <div className="aud-grid">
+        <div className="panel aud-card aud-reg">
+          <div className="aud-card-head">
+            <h3>{at("Новые регистрации", "New registrations", "Жаңа тіркелулер")}</h3>
+            <div className="aud-period" role="group" aria-label={at("Период", "Period", "Кезең")}>
+              {[7, 30, 90].map((n) => (
+                <button key={n} aria-pressed={days === n} onClick={() => setDays(n)}>
+                  {at(`${n} дн.`, `${n} d`, `${n} күн`)}
+                </button>
+              ))}
             </div>
-            <label>
-              <span className="audience-select-label">
-                {at("Период", "Period", "Кезең")}
-              </span>
-              <select
-                aria-label={at("Период", "Period", "Кезең")}
-                value={days}
-                onChange={(e) => setDays(Number(e.target.value))}
-              >
-                {[7, 30, 90].map((n) => (
-                  <option value={n} key={n}>
-                    {at(`${n} дней`, `${n} days`, `${n} күн`)}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
-          {!data.added && (
-            <p className="audience-zero">
-              {at(
-                "За этот период новых регистраций нет.",
-                "No new registrations in this period.",
-                "Бұл кезеңде жаңа тіркелу жоқ.",
-              )}
+          {data.added ? (
+            <>
+              <p className="aud-reg-total">
+                <b>{data.added}</b> {at(`за ${days} дней`, `in ${days} days`, `${days} күнде`)}
+              </p>
+              <div
+                className="aud-bars"
+                role="img"
+                aria-label={at(`Регистрации за ${days} дней: ${data.added}`, `Registrations over ${days} days: ${data.added}`, `${days} күндегі тіркелулер: ${data.added}`)}
+              >
+                {data.daily.map((d) => (
+                  <span key={d.date} title={`${dateLabel(d.date)}: ${d.count}`}>
+                    <i style={{ height: `${Math.max(d.count ? 6 : 0, (d.count / max) * 100)}%` }} />
+                  </span>
+                ))}
+              </div>
+              <div className="aud-axis">
+                <span>{dateLabel(data.daily[0].date)}</span>
+                <span>{dateLabel(data.daily[days - 1].date)}</span>
+              </div>
+            </>
+          ) : (
+            <p className="aud-empty">
+              <UserPlus size={18} />
+              {at(`За последние ${days} дней новых регистраций не было.`, `No new sign-ups in the last ${days} days.`, `Соңғы ${days} күнде жаңа тіркелу болған жоқ.`)}
             </p>
           )}
-          <div
-            className="audience-bars"
-            role="img"
-            aria-label={at(
-              `Регистрации за ${days} дней: ${data.added}. Подробные значения доступны в таблице ниже.`,
-              `Registrations over ${days} days: ${data.added}. Values in the table below.`,
-              `${days} күндегі тіркелулер: ${data.added}. Мәндер төмендегі кестеде.`,
-            )}
-          >
-            <span className="audience-axis-max">{max}</span>
-            {data.daily.map((d) => (
-              <div
-                className="audience-bar-track"
-                key={d.date}
-                title={`${dateLabel(d.date)}: ${d.count}`}
-              >
-                <div style={{ height: `${(d.count / max) * 100}%` }} />
-              </div>
-            ))}
-          </div>
-          <div className="audience-axis-labels">
-            <span>{dateLabel(data.daily[0].date)}</span>
-            <span>{dateLabel(data.daily[Math.floor(days / 2)].date)}</span>
-            <span>{dateLabel(data.daily[days - 1].date)}</span>
-          </div>
-          <details className="audience-data">
-            <summary>
-              {at(
-                "Посмотреть значения по дням",
-                "View daily values",
-                "Күндік мәндерді көру",
+        </div>
+        <div className="aud-side">
+          <div className="panel aud-card aud-roles">
+            <h3>{at("Роли", "Roles", "Рөлдер")}</h3>
+            <div className="aud-stack" aria-hidden="true">
+              {data.roles.map((r, i) =>
+                r.count ? <span key={r.role} style={{ flex: r.count, background: colors[i] }} /> : null,
               )}
-            </summary>
-            <div className="audience-data-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{at("Дата", "Date", "Күні")}</th>
-                    <th>{at("Регистрации", "Registrations", "Тіркелулер")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.daily.map((d) => (
-                    <tr key={d.date}>
-                      <td>{dateLabel(d.date)}</td>
-                      <td>{d.count}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
-          </details>
-        </div>
-        <div className="panel audience-roles">
-          <h3>
-            {at(
-              "Кто пользуется платформой",
-              "Who uses the platform",
-              "Платформаны кім қолданады",
-            )}
-          </h3>
-          <div
-            className="audience-ring"
-            aria-hidden="true"
-            style={{
-              background: data.total
-                ? `conic-gradient(${segments.join(",")})`
-                : "var(--line)",
-            }}
-          >
-            <div>
-              <strong>{data.total}</strong>
-              <span>{at("аккаунтов", "accounts", "аккаунт")}</span>
-            </div>
+            <ul>
+              {data.roles.map((r, i) => (
+                <li key={r.role}>
+                  <i style={{ background: colors[i] }} />
+                  <span>{roleNames[i]}</span>
+                  <b>{r.count}</b>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul>
-            {data.roles.map((r, i) => (
-              <li key={r.role}>
-                <span style={{ background: colors[i] }} />
-                <span>{roleNames[i]}</span>
-                <strong>{r.count}</strong>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <div className="panel audience-recent">
-        <h3>
-          {at(
-            "Последние регистрации",
-            "Latest registrations",
-            "Соңғы тіркелулер",
-          )}
-        </h3>
-        {data.recent.length ? (
-          <ul>
-            {data.recent.map((u) => (
-              <li key={u.id}>
-                <span className="audience-user-initial" aria-hidden="true">
-                  {u.fullName.slice(0, 1).toUpperCase()}
-                </span>
-                <div>
-                  <strong>{u.fullName}</strong>
-                  <span>
-                    {roleNames[
-                      ["Student", "Lecturer", "Admin"].indexOf(u.role)
-                    ] || u.role}
-                  </span>
-                </div>
-                <time dateTime={u.createdAt}>
-                  {new Date(u.createdAt).toLocaleDateString(getLanguage())}
-                </time>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>
-            {at(
-              "Пользователей пока нет.",
-              "No users yet.",
-              "Әзірге пайдаланушылар жоқ.",
+          <div className="panel aud-card aud-recent">
+            <h3>{at("Последние регистрации", "Latest registrations", "Соңғы тіркелулер")}</h3>
+            {data.recent.length ? (
+              <ul>
+                {data.recent.slice(0, 5).map((u) => (
+                  <li key={u.id}>
+                    <span className="aud-initial" aria-hidden="true">{u.fullName.slice(0, 1).toUpperCase()}</span>
+                    <span className="aud-name">
+                      <b>{u.fullName}</b>
+                      <small>{roleNames[["Student", "Lecturer", "Admin"].indexOf(u.role)] || u.role}</small>
+                    </span>
+                    <time dateTime={u.createdAt}>{new Date(u.createdAt).toLocaleDateString(getLanguage())}</time>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="aud-empty">{at("Пользователей пока нет.", "No users yet.", "Әзірге пайдаланушылар жоқ.")}</p>
             )}
-          </p>
-        )}
+          </div>
+        </div>
       </div>
       <p className="audience-note">
         {at(
