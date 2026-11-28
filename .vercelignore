@@ -400,3 +400,6 @@ frontend/public/research/rsl/y-reference.mp4
 
 # Retired preview model; retain source locally, omit from deployment.
 frontend/public/avatars/woman01/
+
+# Promo video sources and renders are not part of the site.
+promo-video
