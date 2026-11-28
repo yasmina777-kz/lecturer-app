@@ -1,23 +1,21 @@
-import { lazyPage } from "../lazyPage";
-import { Suspense } from "react";
 import { at } from "../i18n/automation";
-import { useNavigate } from "react-router-dom";
 import { AdminAudience } from "../components/AdminAudience";
 import { t, getLanguage } from "../i18n";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
-  ArrowUpRight,
-  Eye,
-  EyeOff,
+  BarChart3,
+  Database,
+  Hand,
   Search,
+  ServerCog,
   ShieldCheck,
-  Trash2,
+  Users,
+  Volume2,
+  Camera,
 } from "lucide-react";
 import { apiGet, patch, request } from "../api/httpClient";
 import { useAuth } from "../context/AuthContext";
 import { ErrorMessage, Loading, messageOf } from "../components/UI";
-import type { LectureCard } from "../types/lecture";
 import type { UserRole } from "../types/auth";
 interface AdminUser {
   id: string;
@@ -45,10 +43,10 @@ interface Overview {
 }
 export function AdminPage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [tab, setTab] = useState("overview");
   const [users, setUsers] = useState<AdminUser[]>([]);
-  const [lectures, setLectures] = useState<LectureCard[]>([]);
+  const [roleFilter, setRoleFilter] = useState<"all" | UserRole>("all");
+  const [krsl, setKrsl] = useState<{ ready: boolean } | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
@@ -64,14 +62,13 @@ export function AdminPage() {
     setRefreshing(true);
     setError("");
     try {
-      const [o, u, l] = await Promise.all([
+      const [o, u] = await Promise.all([
         apiGet<Overview>("/admin/overview"),
         apiGet<AdminUser[]>("/admin/users"),
-        apiGet<LectureCard[]>("/lectures"),
       ]);
       setOverview(o);
       setUsers(u);
-      setLectures(l);
+      apiGet<{ ready: boolean }>("/krsl/status").then(setKrsl).catch(() => setKrsl({ ready: false }));
       setUpdatedAt(new Date());
     } catch (e) {
       setError(messageOf(e));
@@ -112,25 +109,36 @@ export function AdminPage() {
           {t("Администратор")}
         </span>
       </div>
-      <div className="tabs admin-tabs">
-        {[
-          ["overview", t("Обзор")],
-          ["users", t("Пользователи")],
-          ["lectures", t("Лекции")],
-          ["system", t("Сервисы")],
-        ].map(([key, title]) => (
+      <div className="tabs admin-tabs admin-tabs-v2" role="tablist">
+        {(
+          [
+            ["overview", BarChart3, at("Обзор", "Overview", "Шолу")],
+            ["users", Users, at("Пользователи", "Users", "Пайдаланушылар")],
+            ["system", ServerCog, at("Платформа", "Platform", "Платформа")],
+          ] as const
+        ).map(([key, Icon, title]) => (
           <button
             key={key}
+            role="tab"
+            aria-selected={tab === key}
             className={tab === key ? "active" : ""}
             onClick={() => {
               setTab(key);
               setSearch("");
             }}
           >
+            <Icon size={17} />
             {title}
           </button>
         ))}
       </div>
+      <p className="admin-tab-hint">
+        {tab === "overview"
+          ? at("Сколько людей на платформе и как растёт число регистраций.", "How many people use the platform and how sign-ups grow.", "Платформадағы адамдар саны және тіркелу өсімі.")
+          : tab === "users"
+            ? at("Найдите человека, поменяйте роль или заблокируйте доступ.", "Find a person, change a role or block access.", "Адамды табыңыз, рөлін өзгертіңіз немесе бұғаттаңыз.")
+            : at("Что сейчас работает на сайте.", "What is working on the site right now.", "Сайтта қазір не жұмыс істейді.")}
+      </p>
       <ErrorMessage message={error} />
       {!overview ? (
         error ? (
@@ -164,6 +172,21 @@ export function AdminPage() {
                   />
                 </label>
               </div>
+              <div className="admin-role-filter" role="group" aria-label={t("Роль")}>
+                {(
+                  [
+                    ["all", at("Все", "All", "Барлығы")],
+                    ["Student", t("Студенты")],
+                    ["Lecturer", t("Преподаватели")],
+                    ["Admin", t("Администраторы")],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button key={key} aria-pressed={roleFilter === key} onClick={() => setRoleFilter(key)}>
+                    {label}
+                    <span>{key === "all" ? users.length : users.filter((u) => u.role === key).length}</span>
+                  </button>
+                ))}
+              </div>
               <div className="table-scroll">
                 <table>
                   <thead>
@@ -177,6 +200,7 @@ export function AdminPage() {
                   </thead>
                   <tbody>
                     {users
+                      .filter((u) => roleFilter === "all" || u.role === roleFilter)
                       .filter((u) =>
                         `${u.fullName} ${u.email}`
                           .toLowerCase()
@@ -261,176 +285,25 @@ export function AdminPage() {
               </div>
             </div>
           )}
-          {tab === "lectures" && (
-            <div className="panel">
-              <h2>{t("Все лекции")}</h2>
-              <p className="muted">
-                {t(
-                  "Опубликованные лекции доступны всем зарегистрированным пользователям.",
-                )}
-              </p>
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>{t("Лекция")}</th>
-                      <th>{t("Слайдов")}</th>
-                      <th>{t("Доступ")}</th>
-                      <th>{t("Управление")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lectures.map((l) => (
-                      <tr key={l.id}>
-                        <td>
-                          <Link to={`/lectures/${l.id}`}>
-                            <strong>{l.title}</strong>
-                          </Link>
-                          <small>{l.subject}</small>
-                        </td>
-                        <td>{l.slideCount}</td>
-                        <td>
-                          <span className="status-pill">
-                            {l.isPublished
-                              ? t("Общая библиотека")
-                              : t("Личная")}
-                          </span>
-                        </td>
-                        <td>
-                          <div className="table-actions">
-                            <button
-                              className="icon-button"
-                              title={
-                                l.isPublished
-                                  ? t("Снять с публикации")
-                                  : t("Опубликовать")
-                              }
-                              aria-label={`${l.isPublished ? t("Снять с публикации") : t("Опубликовать")}: ${l.title}`}
-                              onClick={() =>
-                                setConfirm({
-                                  title: l.isPublished
-                                    ? t("Снять с публикации?")
-                                    : t("Опубликовать лекцию?"),
-                                  detail: l.isPublished
-                                    ? t(
-                                        "Лекция останется доступна владельцу и администратору.",
-                                      )
-                                    : t(
-                                        "Откроется лекция: проверьте качество и подтвердите публикацию в разделе управления.",
-                                      ),
-                                  run: async () => {
-                                    if (!l.isPublished) { navigate(`/lectures/${l.id}`); return; }
-                                    await patch(`/lectures/${l.id}`, {
-                                      title: l.title,
-                                      isPublished: !l.isPublished,
-                                    });
-                                  },
-                                })
-                              }
-                            >
-                              {l.isPublished ? (
-                                <EyeOff size={18} />
-                              ) : (
-                                <Eye size={18} />
-                              )}
-                            </button>
-                            <button
-                              className="icon-button danger-text"
-                              aria-label={t("Удалить: {0}", l.title)}
-                              onClick={() =>
-                                setConfirm({
-                                  title: t("Удалить лекцию?"),
-                                  detail: t(
-                                    "«{0}», вопросы и прогресс студентов будут удалены без возможности восстановления.",
-                                    l.title,
-                                  ),
-                                  run: async () => {
-                                    await request(`/lectures/${l.id}`, {
-                                      method: "DELETE",
-                                    });
-                                  },
-                                })
-                              }
-                            >
-                              <Trash2 size={18} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
           {tab === "system" && (
-            <div className="panel services-panel">
-              <h2>{t("Состояние сервисов")}</h2>
-              <div className="service-row">
-                <div>
-                  <strong>{t("Генерация лекций и ответы AI")}</strong>
-                  <p>
-                    {t("Модель:")}
-                    {overview.aiModel}
-                  </p>
+            <div className="panel services-panel admin-services">
+              {(
+                [
+                  [Database, at("База данных", "Database", "Дерекқор"), overview.database.includes("Sqlite") ? at("SQLite · хранится на этом компьютере", "SQLite · stored on this computer", "SQLite · осы компьютерде") : at("PostgreSQL · аккаунты, прогресс и группы", "PostgreSQL · accounts, progress and groups", "PostgreSQL · аккаунттар, үлгерім, топтар"), true, at("Подключена", "Connected", "Қосылған")],
+                  [Camera, at("Распознавание жестов РЖЯ и ҚЖЯ", "Sign recognition (RSL and KSL)", "Ымдарды тану (РЖЯ, ҚЖЯ)"), at("Буквы и слова — прямо в браузере, видео никуда не отправляется", "Letters and words, in the browser; video never leaves the device", "Әріптер мен сөздер браузерде танылады"), true, at("Работает", "Working", "Жұмыс істейді")],
+                  [Hand, at("Фразы ҚЖЯ с камерой", "KSL phrases with the camera", "ҚЖЯ сөйлемдері камерамен"), at("Отдельный сервер распознавания фраз", "Separate phrase recognition server", "Сөйлемдерді тану сервері"), !!krsl?.ready, krsl?.ready ? at("Работает", "Working", "Жұмыс істейді") : at("Не подключён", "Not connected", "Қосылмаған")],
+                  [Volume2, at("Озвучка", "Voice", "Дыбыстау"), at("Голосом браузера на языке пользователя", "Browser voice in the user's language", "Браузер дауысымен"), true, at("Встроена", "Built in", "Кірістірілген")],
+                ] as const
+              ).map(([Icon, title, detail, ok, label]) => (
+                <div className="service-row" key={title}>
+                  <span className={`admin-service-icon${ok ? "" : " off"}`}><Icon size={19} /></span>
+                  <div>
+                    <strong>{title}</strong>
+                    <p>{detail}</p>
+                  </div>
+                  <span className={`status-pill ${ok ? "" : "off"}`}>{label}</span>
                 </div>
-                <span
-                  className={`status-pill ${overview.aiConfigured ? "" : "off"}`}
-                >
-                  {overview.aiConfigured
-                    ? t("Ключ настроен")
-                    : t("Требуется ключ")}
-                </span>
-              </div>
-              <div className="service-row">
-                <div>
-                  <strong>{t("Озвучка")}</strong>
-                  <p>
-                    {overview.speech === "azure"
-                      ? "Azure Speech · RU / EN / KK"
-                      : t("Синтез речи средствами браузера")}
-                  </p>
-                </div>
-                <span className="status-pill">
-                  {overview.speech === "azure"
-                    ? t("Ключ настроен")
-                    : t("Встроена")}
-                </span>
-              </div>
-              <div className="service-row">
-                <div>
-                  <strong>{t("Распознавание голоса")}</strong>
-                  <p>{t("Через API-провайдера, после разрешения микрофона")}</p>
-                </div>
-                <span
-                  className={`status-pill ${overview.aiConfigured ? "" : "off"}`}
-                >
-                  {overview.aiConfigured
-                    ? t("Ключ настроен")
-                    : t("Требуется ключ")}
-                </span>
-              </div>
-              <div className="service-row">
-                <div>
-                  <strong>{t("База данных")}</strong>
-                  <p>
-                    {overview.database.includes("Sqlite")
-                      ? t("SQLite · локальное хранение")
-                      : "PostgreSQL"}
-                  </p>
-                </div>
-                <span className="status-pill">{t("Подключена")}</span>
-              </div>
-              <div className="notice">
-                {t(
-                  "Облачные голоса подключаются через configure-speech.command. Нужны ключ и регион Azure Speech.",
-                )}
-              </div>
-              <div className="notice">
-                {t(
-                  "Ключи задаются на сервере через OPENAI_API_KEY или AI__ApiKey. Модель — AI__Model. После изменения перезапустите сервер. Ключ не показывается в интерфейсе. Наличие ключа ещё не подтверждает доступ к API.",
-                )}
-              </div>
+              ))}
             </div>
           )}
         </>

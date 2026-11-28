@@ -3854,3 +3854,24 @@
     &.sidebar-collapsed .sidebar .user-row > :not(.user-avatar) { display: none; }
   }
 }
+
+/* Admin panel: three clear tabs, a hint line, role filters, service rows with icons. */
+:root .product-ui[data-product-ui][data-product-theme] .admin-workspace {
+  & .admin-tabs-v2 { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--p-subtle); margin-bottom: 8px; }
+  & .admin-tabs-v2 button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; color: var(--p-muted); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  & .admin-tabs-v2 button.active { background: var(--p-surface); color: var(--p-text); box-shadow: 0 1px 4px #10182814; }
+  & .admin-tabs-v2 button.active svg { color: var(--p-blue); }
+  & .admin-tab-hint { margin: 0 0 18px; color: var(--p-muted); font-size: 14px; }
+  & .admin-role-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+  & .admin-role-filter button { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--p-line); background: var(--p-surface); color: var(--p-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  & .admin-role-filter button span { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; background: var(--p-subtle); color: var(--p-muted); font-size: 12px; }
+  & .admin-role-filter button[aria-pressed="true"] { border-color: var(--p-blue); color: var(--p-blue); }
+  & .admin-role-filter button[aria-pressed="true"] span { background: var(--p-blue); color: #fff; }
+  & .admin-services { display: grid; gap: 4px; }
+  & .admin-services .service-row { display: flex; align-items: center; gap: 14px; padding: 14px 4px; border-bottom: 1px solid var(--p-line); }
+  & .admin-services .service-row:last-child { border-bottom: 0; }
+  & .admin-services .service-row > div { flex: 1; min-width: 0; }
+  & .admin-services .service-row p { margin: 2px 0 0; color: var(--p-muted); font-size: 13px; }
+  & .admin-service-icon { flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--p-blue-soft); color: var(--p-blue); }
+  & .admin-service-icon.off { background: var(--p-subtle); color: var(--p-muted); }
+}
