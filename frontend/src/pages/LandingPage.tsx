@@ -119,7 +119,9 @@ export default function LandingPage() {
               <img className="lp-scene-img" src={`/images/landing-v2/hero-${heroScene}.webp`} alt="" />
               <div className="lp-scene-copy">
                 <h1>
-                  {at("Понимать друг друга\nбез слов", "Understand each other\nwithout words", "Бірін-бірі\nсөзсіз түсіну")}
+                  {at("Понимать друг друга", "Understand each other", "Бірін-бірі")}
+                  <br />
+                  <em>{at("без слов", "without words", "сөзсіз түсіну")}</em>
                 </h1>
                 <p>
                   {at(
@@ -215,28 +217,24 @@ export default function LandingPage() {
                   ],
                 },
               ].map((lang) => (
-                <article className="language-card lang-photo" key={lang.code}>
-                  <div className="lang-photo-media">
-                    <img src={lang.photo} alt="" loading="lazy" />
-                    <span className="language-code">{lang.code}</span>
+                <article className={`lang-panel ${lang.code === "РЖЯ" ? "is-rsl" : "is-ksl"}`} key={lang.code}>
+                  <span className="lang-panel-mark" aria-hidden="true">{lang.code}</span>
+                  <span className="lang-panel-tag">{lang.code}</span>
+                  <h3>{lang.name}</h3>
+                  <div className="lang-panel-stats">
+                    {lang.stats.map(([n, label]) => (
+                      <div key={label}><b>{n}</b><span>{label}</span></div>
+                    ))}
                   </div>
-                  <div className="lang-photo-body">
-                    <h3>{lang.name}</h3>
-                    <p className="lang-photo-stats">
-                      {lang.stats.map(([n, label]) => (
-                        <span key={label}><b>{n}</b> {label}</span>
-                      ))}
-                    </p>
-                    <ul>
-                      {lang.items.slice(0, 3).map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                    <Link to={destination} className="lang-photo-cta">
-                      {user ? at("Открыть уроки", "Open lessons", "Сабақтарды ашу") : at("Начать бесплатно", "Start for free", "Тегін бастау")}
-                      <ArrowUpRight size={17} />
-                    </Link>
-                  </div>
+                  <ul>
+                    {lang.items.slice(0, 3).map((item) => (
+                      <li key={item}><Check size={16} />{item}</li>
+                    ))}
+                  </ul>
+                  <Link to={destination} className="lang-panel-cta">
+                    {user ? at("Открыть уроки", "Open lessons", "Сабақтарды ашу") : at("Начать бесплатно", "Start for free", "Тегін бастау")}
+                    <ArrowUpRight size={17} />
+                  </Link>
                 </article>
               ))}
             </div>
