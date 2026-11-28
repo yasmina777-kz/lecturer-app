@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import { at } from "../i18n/automation";
 import { useState, type FormEvent } from "react";
-import { Check, Save, UserRound, Palette, CircleHelp, ArrowRight, Moon, Sun } from "lucide-react";
+import { Check, Save, UserRound, Palette, CircleHelp, ArrowRight, Moon, Sun, Languages, Hand, SunMoon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { SignLangSwitcher } from "../components/SignLangSwitcher";
@@ -25,6 +25,7 @@ function AppearancePanel() {
         <h2>{at("Внешний вид и язык", "Appearance and language", "Сыртқы түрі мен тіл")}</h2>
       </div>
       <div className="settings-row">
+        <span className="settings-row-icon is-amber" aria-hidden="true"><SunMoon size={18} /></span>
         <div>
           <strong>{at("Тема", "Theme", "Тақырып")}</strong>
           <span>{at("Светлая или тёмная", "Light or dark", "Ашық не қараңғы")}</span>
@@ -39,6 +40,7 @@ function AppearancePanel() {
         </div>
       </div>
       <div className="settings-row">
+        <span className="settings-row-icon is-blue" aria-hidden="true"><Languages size={18} /></span>
         <div>
           <strong>{at("Язык интерфейса", "Interface language", "Интерфейс тілі")}</strong>
           <span>{at("Русский, English или қазақша", "Russian, English or Kazakh", "Орысша, ағылшынша не қазақша")}</span>
@@ -46,6 +48,7 @@ function AppearancePanel() {
         <LanguageSwitcher />
       </div>
       <div className="settings-row">
+        <span className="settings-row-icon is-teal" aria-hidden="true"><Hand size={18} /></span>
         <div>
           <strong>{at("Жестовый язык курса", "Sign language of the course", "Курстың ым тілі")}</strong>
           <span>{at("Русский (РЖЯ) или казахский (ҚЖЯ)", "Russian (RSL) or Kazakh (KSL)", "Орыс (РЖЯ) не қазақ (ҚЖЯ)")}</span>
@@ -112,6 +115,7 @@ export function SettingsPage() {
       <div className="settings-grid">
         <AppearancePanel />
         <form className="panel settings-profile" onSubmit={profile}>
+          <div className="settings-cover" aria-hidden="true" />
           <div className="profile-panel-heading">
             <span className="profile-panel-icon" aria-hidden="true">
               <UserRound size={22} />
