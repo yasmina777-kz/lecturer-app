@@ -186,6 +186,7 @@ export default function LandingPage() {
               {[
                 {
                   code: "РЖЯ",
+                  photo: "/images/courses/rsl.webp",
                   name: at("Русский жестовый язык", "Russian Sign Language", "Орыс ым тілі"),
                   stats: [
                     ["33", at("буквы азбуки", "alphabet letters", "әліпби әрпі")],
@@ -200,6 +201,7 @@ export default function LandingPage() {
                 },
                 {
                   code: "ҚЖЯ",
+                  photo: "/images/courses/ksl.webp",
                   name: at("Казахский жестовый язык", "Kazakh Sign Language", "Қазақ ым тілі"),
                   stats: [
                     ["42", at("буквы азбуки", "alphabet letters", "әліпби әрпі")],
@@ -213,31 +215,28 @@ export default function LandingPage() {
                   ],
                 },
               ].map((lang) => (
-                <article className="language-card" key={lang.code}>
-                  <header>
+                <article className="language-card lang-photo" key={lang.code}>
+                  <div className="lang-photo-media">
+                    <img src={lang.photo} alt="" loading="lazy" />
                     <span className="language-code">{lang.code}</span>
-                    <h3>{lang.name}</h3>
-                  </header>
-                  <div className="language-stats">
-                    {lang.stats.map(([n, label]) => (
-                      <div key={label}>
-                        <strong>{n}</strong>
-                        <span>{label}</span>
-                      </div>
-                    ))}
                   </div>
-                  <ul>
-                    {lang.items.map((item) => (
-                      <li key={item}>
-                        <Check size={17} />
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link to={destination} className="mentor-text-link">
-                    {user ? at("Открыть уроки", "Open lessons", "Сабақтарды ашу") : at("Начать бесплатно", "Start for free", "Тегін бастау")}
-                    <ArrowUpRight size={18} />
-                  </Link>
+                  <div className="lang-photo-body">
+                    <h3>{lang.name}</h3>
+                    <p className="lang-photo-stats">
+                      {lang.stats.map(([n, label]) => (
+                        <span key={label}><b>{n}</b> {label}</span>
+                      ))}
+                    </p>
+                    <ul>
+                      {lang.items.slice(0, 3).map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                    <Link to={destination} className="lang-photo-cta">
+                      {user ? at("Открыть уроки", "Open lessons", "Сабақтарды ашу") : at("Начать бесплатно", "Start for free", "Тегін бастау")}
+                      <ArrowUpRight size={17} />
+                    </Link>
+                  </div>
                 </article>
               ))}
             </div>
@@ -790,7 +789,7 @@ export default function LandingPage() {
               </div>
               <div className="audience-art">
                 <img
-                  src={`/images/landing-v2/${audience === "student" ? "mentor-wave" : "mentor-pointing"}.webp`}
+                  src={`/images/landing-v2/${audience === "student" ? "study-desk" : "workshop"}.webp`}
                   alt=""
                   loading="lazy"
                 />
@@ -900,8 +899,8 @@ export default function LandingPage() {
           </section>
           <section className="mentor-final" data-reveal>
             <img
-              className="landing-final-hands"
-              src="/images/landing-v2/blue-ribbon.webp"
+              className="landing-final-hands landing-final-meadow"
+              src="/images/landing-v2/hero-reach.webp"
               alt=""
               loading="lazy"
             />

@@ -93,7 +93,7 @@ export function ProjectStory({ destination }: { destination: string }) {
         </div>
         <div className="project-mentor-visual">
           <img
-            src="/images/landing-v2/mentor-pointing.webp"
+            src="/images/landing-v2/practice.webp"
             alt=""
             loading="lazy"
           />
