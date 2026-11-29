@@ -12,8 +12,7 @@ import { composeMotion } from "../sign/composeMotion";
 import { at } from "../i18n/automation";
 import { loadAvatar } from "../sign/avatarModel";
 import { bindFace, blinker, loadSavedMotion } from "../sign/avatarClips";
-import { softenArmMotion } from "../sign/softenArmMotion";
-import { smoothSignMotion } from "../sign/smoothSignMotion";
+import { polishSignMotion } from "../sign/polishSignMotion";
 
 export type GestureAngle = "front" | "three-quarter" | "side";
 export function GestureMentor3D({
@@ -339,7 +338,7 @@ export function GestureMentor3D({
             if (!alive) return;
             clips = [
               composeMotion(
-                urls.map((url) => studio ? softenArmMotion(sources.get(url)!) : smoothSignMotion(sources.get(url)!)),
+                urls.map((url) => polishSignMotion(sources.get(url)!)),
                 undefined,
                 JSON.parse(trimKey),
               ),

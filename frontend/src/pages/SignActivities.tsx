@@ -107,11 +107,6 @@ function AvatarStudy({ text, data }: { text: string; data: Catalog }) {
       <SignSequencePlayer
         key={text}
         plan={plan}
-        note={at(
-          "Пробный показ: точность жестов ещё проверяется.",
-          "Experimental motion: sign accuracy is still being reviewed.",
-          "Сынақ қимылдары: ымдардың дәлдігі әлі тексерілуде.",
-        )}
       />
     </div>
   );

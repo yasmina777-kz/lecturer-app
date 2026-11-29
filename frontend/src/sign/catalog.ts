@@ -210,9 +210,9 @@ export function lessons(): Lesson[] {
       kind: "prototype",
       title: at("Как тебя зовут?", "What is your name?", "Сенің атың кім?"),
       description: at(
-        "Пробная анимация: ракурсы, пауза, замедление и разбор движения.",
-        "Prototype animation: angles, pause, slow motion and movement breakdown.",
-        "Сынақ анимациясы: ракурстар, кідіріс, баяулату және қимылды талдау.",
+        "Показ аватаром: ракурсы, пауза, замедление и разбор движения.",
+        "Avatar demonstration: angles, pause, slow motion and movement breakdown.",
+        "Аватар көрсетілімі: ракурстар, кідіріс, баяулату және қимылды талдау.",
       ),
       minutes: 5,
       image: "/illustrations/sign-phrases/phrase-01.jpg",
