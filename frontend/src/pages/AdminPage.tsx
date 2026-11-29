@@ -46,7 +46,6 @@ export function AdminPage() {
   const [tab, setTab] = useState("overview");
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [roleFilter, setRoleFilter] = useState<"all" | UserRole>("all");
-  const [krsl, setKrsl] = useState<{ ready: boolean } | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
@@ -68,7 +67,7 @@ export function AdminPage() {
       ]);
       setOverview(o);
       setUsers(u);
-      apiGet<{ ready: boolean }>("/krsl/status").then(setKrsl).catch(() => setKrsl({ ready: false }));
+
       setUpdatedAt(new Date());
     } catch (e) {
       setError(messageOf(e));
@@ -291,7 +290,7 @@ export function AdminPage() {
                 [
                   [Database, at("База данных", "Database", "Дерекқор"), overview.database.includes("Sqlite") ? at("SQLite · хранится на этом компьютере", "SQLite · stored on this computer", "SQLite · осы компьютерде") : at("PostgreSQL · аккаунты, прогресс и группы", "PostgreSQL · accounts, progress and groups", "PostgreSQL · аккаунттар, үлгерім, топтар"), true, at("Подключена", "Connected", "Қосылған")],
                   [Camera, at("Распознавание жестов РЖЯ и ҚЖЯ", "Sign recognition (RSL and KSL)", "Ымдарды тану (РЖЯ, ҚЖЯ)"), at("Буквы и слова — прямо в браузере, видео никуда не отправляется", "Letters and words, in the browser; video never leaves the device", "Әріптер мен сөздер браузерде танылады"), true, at("Работает", "Working", "Жұмыс істейді")],
-                  [Hand, at("Фразы ҚЖЯ с камерой", "KSL phrases with the camera", "ҚЖЯ сөйлемдері камерамен"), at("Отдельный сервер распознавания фраз", "Separate phrase recognition server", "Сөйлемдерді тану сервері"), !!krsl?.ready, krsl?.ready ? at("Работает", "Working", "Жұмыс істейді") : at("Не подключён", "Not connected", "Қосылмаған")],
+                  [Hand, at("Слова и фразы ҚЖЯ с камерой", "KSL words and phrases with the camera", "ҚЖЯ сөздері мен сөйлемдері"), at("748 слов и бытовых фраз — модель в браузере, в уроках и диалогах ҚЖЯ", "748 words and everyday phrases, in-browser model used in KSL lessons and dialogues", "748 сөз бен сөйлем — браузердегі модель"), true, at("Работает", "Working", "Жұмыс істейді")],
                   [Volume2, at("Озвучка", "Voice", "Дыбыстау"), at("Голосом браузера на языке пользователя", "Browser voice in the user's language", "Браузер дауысымен"), true, at("Встроена", "Built in", "Кірістірілген")],
                 ] as const
               ).map(([Icon, title, detail, ok, label]) => (
