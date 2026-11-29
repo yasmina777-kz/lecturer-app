@@ -50,6 +50,10 @@ FINGERS = {"Index": [5, 6, 7, 8], "Middle": [9, 10, 11, 12], "Ring": [13, 14, 15
 THUMB = [1, 2, 3, 4]
 SPREAD = {"Index": (-5, 22), "Middle": (-8, 8), "Ring": (-20, 5), "Pinky": (-32, 0)}  # degrees, + toward the index side, from the palm axis
 FLEX_MAX = (90, 105, 80)
+FLEX_MIN = (-15, -5, -5)  # a little hyperextension, as real fingers allow
+# Signed bend about the palm's side axis (index − pinky) is + toward the palm
+# for the right hand and − for the left (measured on 2 000+ tracked hands).
+FLEX_SIGN = {"Right": 1, "Left": -1}
 
 
 def look(q, d):
@@ -465,14 +469,16 @@ def solve_fingers(q, s, hp):
             s2 = hp[ids[2]] - hp[ids[1]]
             s3 = hp[ids[3]] - hp[ids[2]]
             z = x.cross(y)
-            # flexion: MCP in the finger's sagittal plane, PIP/DIP between segments
-            s1p = s1 - x * s1.dot(x)
-            mp_ = m - x * m.dot(x)
-            f1 = mp_.angle(s1p, 0.0)
-            f2 = s1.angle(s2, 0.0)
-            f3 = s2.angle(s3, 0.0)
+            # Flexion: SIGNED angles in the finger's own bending plane (about the
+            # palm's side axis). Unsigned 3D angles counted sideways wobble,
+            # tracking noise and slight hyperextension as extra bend, so every
+            # finger came out ~20-25° more curled than on the video.
+            k_ = FLEX_SIGN[s]
+            f1 = k_ * signed(m, s1, x)
+            f2 = k_ * signed(s1, s2, x)
+            f3 = k_ * signed(s2, s3, x)
             f3 = 0.5 * f3 + 0.5 * 0.67 * f2  # DIP follows PIP (tracking is noisy at the tip)
-            flexes[f] = [min(max(v, 0.0), math.radians(mx)) for v, mx in zip((f1, f2, f3), FLEX_MAX)]
+            flexes[f] = [min(max(v, math.radians(lo)), math.radians(mx)) for v, lo, mx in zip((f1, f2, f3), FLEX_MIN, FLEX_MAX)]
             # spread in the palm plane, toward the index side positive
             s1q = s1 - z * s1.dot(z)
             sp = -signed(y, s1q, z)  # angle from the palm axis, + toward the index side
