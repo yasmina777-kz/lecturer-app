@@ -1499,4 +1499,10 @@
   .vocab .vocab-hero-photo::before { background: rgba(232, 240, 246, .9); }
 }
 /* ҚЖЯ trainer under the РЖЯ one on /vocab */
-.vocab-lang-block + .vocab-lang-block { margin-top: 8px; border-top: 1px solid var(--p-line, #e5e7ee); }
+.vocab-lang-tabs { display: flex; gap: 6px; width: fit-content; max-width: calc(100% - 32px); margin: 0 0 16px; padding: 5px; border-radius: 16px; background: var(--p-subtle, #f0f1f5); }
+.vocab-lang-tabs button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border: 0; border-radius: 12px; background: transparent; color: var(--p-muted, #667085); font: inherit; font-weight: 700; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.vocab-lang-tabs button b { padding: 2px 7px; border-radius: 7px; background: rgba(0, 0, 0, .06); font-size: 12px; }
+.vocab-lang-tabs button[aria-selected="true"] { background: var(--p-surface, #fff); color: var(--p-text, #14171f); box-shadow: 0 2px 8px rgba(15, 22, 38, .08); }
+.vocab-lang-tabs button[aria-selected="true"] b { background: var(--p-accent, #2f6bff); color: #fff; }
+
+.sign-workspace.vocab-lang-bar { min-height: 0; padding-bottom: 0; }

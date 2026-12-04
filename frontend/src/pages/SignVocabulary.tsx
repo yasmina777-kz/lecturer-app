@@ -182,15 +182,31 @@ function SignVideo({
   );
 }
 
-/** The trainer shows both sign languages at once: РЖЯ word lessons and the ҚЖЯ
- * dictionary trainer. The studied course only decides which one comes first. */
+/** The trainer has both sign languages, one at a time: a РЖЯ / ҚЖЯ switch on
+ * top (kept in ?lang=). It starts on the studied course and does not change it. */
 export function SignVocabularyPage() {
   const [sl] = useSignLang();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   if (params.get("topic") || params.get("mode")) return <SignVocabularyRsl />;
-  const rsl = <div key="rsl" id="rsl-trainer" className="vocab-lang-block"><SignVocabularyRsl /></div>;
-  const ksl = <div key="ksl" id="ksl-trainer" className="vocab-lang-block"><KazakhVocabulary /></div>;
-  return <>{sl === "ksl" ? [ksl, rsl] : [rsl, ksl]}</>;
+  const lang = params.get("lang") === "ksl" || params.get("lang") === "rsl" ? params.get("lang") : sl;
+  const tabs = [
+    { id: "rsl", short: "РЖЯ", name: at("Русский жестовый", "Russian SL", "Орыс ым тілі") },
+    { id: "ksl", short: "ҚЖЯ", name: at("Казахский жестовый", "Kazakh SL", "Қазақ ым тілі") },
+  ] as const;
+  return (
+    <>
+      <div className="sign-workspace vocab-lang-bar">
+      <div className="vocab-lang-tabs" role="tablist" aria-label={at("Язык тренажёра", "Trainer language", "Жаттықтырғыш тілі")}>
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={lang === t.id} onClick={() => setParams({ lang: t.id }, { replace: true })}>
+            <b>{t.short}</b> {t.name}
+          </button>
+        ))}
+      </div>
+      </div>
+      {lang === "ksl" ? <KazakhVocabulary /> : <SignVocabularyRsl />}
+    </>
+  );
 }
 
 function KazakhVocabulary() {
