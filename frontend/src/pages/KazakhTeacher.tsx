@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, HeartHandshake, MessageCircle, RotateCcw, Users, Video, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, HeartHandshake, MessageCircle, RotateCcw, Users, Video, X } from "lucide-react";
 import { at } from "../i18n/automation";
 import { useLanguage } from "../i18n";
 import { shuffle } from "../sign/activities";
@@ -10,6 +10,7 @@ import "./fingerspell.css";
 import "./course.css";
 import { KazakhDialogueCards } from "./KazakhDialogues";
 import { YouTubeClip } from "../components/YouTubeClip";
+import { ProverbsTab } from "./KazakhProverbs";
 
 /** Kazakh SL video lessons from YouTube (embedded, never copied):
  * «Саусақтар сөйлейді» topic lessons with two Kazakh teachers, and
@@ -60,13 +61,14 @@ const kkRu = (kk: string, ru: string, showRu: boolean) => (showRu ? `${kk} — $
 export function KazakhTeacherSection() {
   const { data } = useTeacherLessons();
   const { language } = useLanguage();
-  const [tab, setTab] = useState<"dialogues" | "videos" | "phrases">("dialogues");
+  const [tab, setTab] = useState<"dialogues" | "videos" | "phrases" | "proverbs">("dialogues");
   if (!data) return null;
   const phrases = [...new Map(data.phrases.items.map((p) => [p.kk, p])).values()];
   const tabs = [
     { id: "dialogues" as const, icon: MessageCircle, label: at("Диалоги", "Dialogues", "Диалогтар"), count: 3 },
     { id: "videos" as const, icon: Video, label: at("Видеоуроки", "Video lessons", "Бейнесабақтар"), count: data.teacher.lessons.length },
     { id: "phrases" as const, icon: Users, label: at("Фразы", "Phrases", "Сөйлемдер"), count: phrases.length },
+    { id: "proverbs" as const, icon: BookOpen, label: at("Пословицы и сказки", "Proverbs & tales", "Мақалдар мен ертегілер"), count: 36 },
   ];
   return (
     <section className="ksl-practice">
@@ -116,6 +118,7 @@ export function KazakhTeacherSection() {
           </Link>
         </>
       )}
+      {tab === "proverbs" && <ProverbsTab />}
       <Link className="ksl-help-strip" to="/record-signs?lang=ksl">
         <HeartHandshake size={18} />
         <span>

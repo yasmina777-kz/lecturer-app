@@ -1166,3 +1166,13 @@ button.ksl-topic-card { padding: 0; text-align: left; font: inherit; cursor: poi
   & button.lvl-tab[aria-selected="true"] .lvl-label, & button.lvl-tab[aria-selected="true"] .lvl-count { color: color-mix(in srgb, var(--lc) 75%, var(--p-text)); }
   & button.lvl-tab[aria-selected="true"]::after { background: var(--lc); left: 0; right: 0; }
 }
+
+/* Kazakh proverbs and fairy tales (B1) */
+.ksl-quiz-video .ksl-mask-subtitle { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: #0f3c52; border-radius: 0 0 14px 14px; }
+.ksl-proverb-text { font-size: 1.15rem; line-height: 1.35; text-align: center; }
+.ksl-proverb-signs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.ksl-proverb-signs small { color: var(--p-muted, #5b6472); margin-right: 2px; }
+.ksl-proverb-signs button { border: 1px solid var(--p-line, #d6dbe6); background: var(--p-surface, #fff); color: inherit; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: .9rem; cursor: pointer; }
+.ksl-proverb-signs button[aria-pressed="true"] { background: var(--p-accent, #2f6bff); border-color: var(--p-accent, #2f6bff); color: #fff; }
+.ksl-proverb-list { max-height: 420px; overflow-y: auto; }
+.ksl-proverb-list button { text-align: left; }
