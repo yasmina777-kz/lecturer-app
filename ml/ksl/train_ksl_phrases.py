@@ -24,10 +24,15 @@ import train_ksl_words as K  # noqa: E402
 from train_ksl_words import ROOT, T, resample, score  # noqa: E402
 from ksl_words_probe import MEMBERS, AUG, embed_raw, features, fit_head_xy  # noqa: E402
 from import_word_recordings import load_own  # noqa: E402
+from slovo_extra import load_slovo_extra  # noqa: E402
 from seqnet import export, reference_forward  # noqa: E402
 
 PH = int(__import__('os').environ.get('PH', 3))  # extra augmented copies of the few phrase clips
 PHRASES = ROOT / 'ml/rsl/data/ksl-words/phrases.npz'
+# Slovo signers per RSL-identical Kazakh word (rsl_overlap.py). The site head is the
+# average of the head without them and the head with them (eval_slovo_extra.py:
+# full-vocabulary top-1 on unseen teachers 20.7% -> 28.4%).
+SLOVO = int(__import__('os').environ.get('SLOVO', 10))
 
 
 def bare(s: str) -> str:
@@ -54,6 +59,19 @@ def head_on(Fw, Yw, Fp, Yp, classes, seed=0):
     x = torch.from_numpy(np.concatenate(Fw + Fp)).float()
     y = torch.from_numpy(np.concatenate([Yw] * len(Fw) + [Yp] * len(Fp)))
     return fit_head_xy(x, y, classes, seed=seed)
+
+
+def fit_weighted(x, y, classes, w, epochs=40, seed=0):
+    torch.manual_seed(seed)
+    head = nn.Linear(x.shape[1], classes)
+    opt = torch.optim.AdamW(head.parameters(), 3e-3, weight_decay=1e-2)
+    for _ in range(epochs):
+        perm = torch.randperm(len(x))
+        for s in range(0, len(x), 256):
+            b = perm[s:s + 256]
+            loss = nn.functional.cross_entropy(head(x[b]), y[b], weight=w, label_smoothing=.1)
+            opt.zero_grad(); loss.backward(); opt.step()
+    return head
 
 
 def load_phrases():
@@ -129,11 +147,25 @@ def main(mode):
         Fw = features(net, mean, std, Xw, np.random.default_rng(0), AUG)
         Fp = features(net, mean, std, px, np.random.default_rng(1), AUG * PH)
         head = head_on(Fw, Yw, Fp, Yp, len(labels), seed=k)
+        sx, sm = load_slovo_extra(set(base), SLOVO)
+        if sx:
+            Ys = np.array([li[m['label']] for m in sm])
+            Fs = features(net, mean, std, sx, np.random.default_rng(2), 4)
+            x = torch.from_numpy(np.concatenate(Fw + Fp + Fs)).float()
+            y = torch.from_numpy(np.concatenate([Yw] * len(Fw) + [Yp] * len(Fp) + [Ys] * len(Fs)))
+            # a word with extra Slovo clips keeps the weight it had without them
+            before = torch.bincount(torch.from_numpy(np.concatenate([Yw] * len(Fw) + [Yp] * len(Fp))), minlength=len(labels)).float()
+            after = torch.bincount(y, minlength=len(labels)).float()
+            w = torch.where(after > 0, before.clamp(min=1) / after.clamp(min=1), torch.ones_like(after)).clamp(max=1)
+            h1 = fit_weighted(x, y, len(labels), w, seed=k)
+            with torch.no_grad():
+                head.weight.copy_((head.weight + h1.weight) / 2); head.bias.copy_((head.bias + h1.bias) / 2)
+            print('member', k, '+ Slovo', len(sx), 'clips for', len({m['label'] for m in sm}), 'words', flush=True)
         with torch.no_grad():
             net.out = nn.Linear(head.in_features, len(labels))
             net.out.weight.copy_(head.weight); net.out.bias.copy_(head.bias)
         ex = export(net, mean, std, labels, threshold=.5, margin=.2, frames=T,
-                    source='Kazakh head on frozen RSL words-v5 (member %d); SURDO.KZ + «Саусақтар сөйлейді» + «Оян, Qazaqstan» phrases' % k)
+                    source='Kazakh head on frozen RSL words-v5 (member %d); SURDO.KZ + «Саусақтар сөйлейді» + «Оян, Qazaqstan» phrases + Slovo signers for RSL-identical words' % k)
         name = 'ksl-words-v2.json' if k == 0 else f'ksl-words-v2-m{k}.json'
         (K.OUT / name).write_text(json.dumps(ex, ensure_ascii=False))
         if k == 0:

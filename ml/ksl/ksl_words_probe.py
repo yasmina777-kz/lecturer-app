@@ -53,15 +53,21 @@ def fit_head(F, Y, classes, epochs=40, seed=0):
     return fit_head_xy(torch.from_numpy(np.concatenate(F)).float(), torch.from_numpy(np.tile(Y, len(F))), classes, epochs, seed)
 
 
-def fit_head_xy(x, y, classes, epochs=40, seed=0):
+def fit_head_xy(x, y, classes, epochs=40, seed=0, balanced=False):
+    """balanced: every class weighs the same in the loss, however many clips it has
+    (classes with extra Slovo signers must not become a prior for all answers)."""
     torch.manual_seed(seed)
     head = nn.Linear(x.shape[1], classes)
     opt = torch.optim.AdamW(head.parameters(), 3e-3, weight_decay=1e-2)
+    w = None
+    if balanced:
+        cnt = torch.bincount(y, minlength=classes).float().clamp(min=1)
+        w = (cnt.median() / cnt).clamp(max=1.0)
     for _ in range(epochs):
         perm = torch.randperm(len(x))
         for s in range(0, len(x), 256):
             b = perm[s:s + 256]
-            loss = nn.functional.cross_entropy(head(x[b]), y[b], label_smoothing=.1)
+            loss = nn.functional.cross_entropy(head(x[b]), y[b], weight=w, label_smoothing=.1)
             opt.zero_grad(); loss.backward(); opt.step()
     return head
 

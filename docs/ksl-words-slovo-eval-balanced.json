@@ -1,0 +1,44 @@
+[
+ {
+  "name": "all words · baseline (SURDO.KZ only)",
+  "top1": 0.207,
+  "top5": 0.448,
+  "lesson": 0.603,
+  "n": 116
+ },
+ {
+  "name": "RSL-identical words · baseline (SURDO.KZ only)",
+  "top1": 0.325,
+  "top5": 0.575,
+  "lesson": 0.725,
+  "n": 40
+ },
+ {
+  "name": "other words · baseline (SURDO.KZ only)",
+  "top1": 0.145,
+  "top5": 0.382,
+  "lesson": 0.539,
+  "n": 76
+ },
+ {
+  "name": "all words · averaged-with-baseline balanced + Slovo 10 people/word (834 clips, 94 words)",
+  "top1": 0.284,
+  "top5": 0.491,
+  "lesson": 0.586,
+  "n": 116
+ },
+ {
+  "name": "RSL-identical words · averaged-with-baseline balanced + Slovo 10 people/word (834 clips, 94 words)",
+  "top1": 0.5,
+  "top5": 0.725,
+  "lesson": 0.7,
+  "n": 40
+ },
+ {
+  "name": "other words · averaged-with-baseline balanced + Slovo 10 people/word (834 clips, 94 words)",
+  "top1": 0.171,
+  "top5": 0.368,
+  "lesson": 0.526,
+  "n": 76
+ }
+]
