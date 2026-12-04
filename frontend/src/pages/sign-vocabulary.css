@@ -1498,3 +1498,5 @@
   .vocab-hero-facts { display: none; }
   .vocab .vocab-hero-photo::before { background: rgba(232, 240, 246, .9); }
 }
+/* ҚЖЯ trainer under the РЖЯ one on /vocab */
+.vocab-lang-block + .vocab-lang-block { margin-top: 8px; border-top: 1px solid var(--p-line, #e5e7ee); }

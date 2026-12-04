@@ -66,7 +66,7 @@ import {
   Gift,
 } from "lucide-react";
 import { at } from "../i18n/automation";
-import { getSignLang, useSignLang, wordText } from "../sign/signLanguage";
+import { useSignLang, wordText } from "../sign/signLanguage";
 import { KazakhDictionary } from "./KazakhCourse";
 import "../components/topic-art.css";
 import { ProgressRing } from "../components/ProgressRing";
@@ -182,9 +182,15 @@ function SignVideo({
   );
 }
 
+/** The trainer shows both sign languages at once: РЖЯ word lessons and the ҚЖЯ
+ * dictionary trainer. The studied course only decides which one comes first. */
 export function SignVocabularyPage() {
   const [sl] = useSignLang();
-  return sl === "ksl" ? <KazakhVocabulary /> : <SignVocabularyRsl />;
+  const [params] = useSearchParams();
+  if (params.get("topic") || params.get("mode")) return <SignVocabularyRsl />;
+  const rsl = <div key="rsl" id="rsl-trainer" className="vocab-lang-block"><SignVocabularyRsl /></div>;
+  const ksl = <div key="ksl" id="ksl-trainer" className="vocab-lang-block"><KazakhVocabulary /></div>;
+  return <>{sl === "ksl" ? [ksl, rsl] : [rsl, ksl]}</>;
 }
 
 function KazakhVocabulary() {
@@ -304,7 +310,7 @@ function Overview({
         <img className="vocab-hero-photo-bg" src="/images/landing-v2/hands-detail.webp" alt="" />
         <div className="course-hero-text">
           <span className="eyebrow">{at("СЛОВАРНЫЙ ЗАПАС", "VOCABULARY", "СӨЗДІК ҚОР")} · {words.length} {at("жестов", "signs", "ым")} · {topics.length} {at("тем", "topics", "тақырып")}</span>
-          <h1>{getSignLang() === "ksl" ? at("Тренажёр слов ҚЖЯ", "Kazakh SL word trainer", "Қазақ ым тілі сөздерінің жаттықтырғышы") : at("Тренажёр слов РЖЯ", "RSL word trainer", "Орыс ым тілі сөздерінің жаттықтырғышы")}</h1>
+          <h1>{at("Тренажёр слов РЖЯ", "RSL word trainer", "Орыс ым тілі сөздерінің жаттықтырғышы")}</h1>
           <p>{at("Уроки по 8 слов: смотрите жест, узнаёте его, находите среди других и показываете сами. Выученное вернётся на повторение.", "8-word lessons: watch, recognize, find and sign. Learned words come back for review.", "8 сөзден тұратын сабақтар.")}</p>
           <div className="course-hero-actions">
             {nextUp && (
@@ -344,7 +350,7 @@ function Overview({
                 <small>{t.lessons.length} {at("уроков", "lessons", "сабақ")} · {total} {at("слов", "words", "сөз")}</small>
               </div>
               <p className="vocab-card-words">
-                {all.slice(0, 6).map((w) => wordText(w.label)).join(", ")}…
+                {all.slice(0, 6).map((w) => wordText(w.label, "rsl")).join(", ")}…
               </p>
               <div className="vocab-card-progress">
                 <div className="vocab-bar"><span style={{ width: `${(100 * done) / total}%` }} /></div>
@@ -354,7 +360,7 @@ function Overview({
                 {t.lessons.slice(0, expanded.includes(t.name) || t.lessons.length <= LESSONS_SHOWN + 1 ? undefined : LESSONS_SHOWN).map((ws, i) => {
                   const score = s.lessons[`${t.name}:${i}`];
                   return (
-                    <button key={i} onClick={() => open(t.name, i)} className={score !== undefined ? "done" : i === go ? "next" : ""} title={`${at("Урок", "Lesson", "Сабақ")} ${i + 1}: ${ws.map((w) => wordText(w.label)).join(", ")}`}>
+                    <button key={i} onClick={() => open(t.name, i)} className={score !== undefined ? "done" : i === go ? "next" : ""} title={`${at("Урок", "Lesson", "Сабақ")} ${i + 1}: ${ws.map((w) => wordText(w.label, "rsl")).join(", ")}`}>
                       {score !== undefined ? <Check size={14} /> : i + 1}
                     </button>
                   );
@@ -524,7 +530,7 @@ function Session({
           </div>
           <div className="vl-side">
             <span className="vl-kicker">{current.category}</span>
-            <h2 className="vl-word">{wordText(current.label)}</h2>
+            <h2 className="vl-word">{wordText(current.label, "rsl")}</h2>
             {tryCamera ? (
               <div className="vl-camera">
                 <Suspense fallback={<Loading />}>
@@ -566,7 +572,7 @@ function Session({
           <span>{at("Слова урока", "Lesson words", "Сабақ сөздері")}</span>
           {words.map((w, i) => (
             <button key={w.id} aria-current={i === index ? "true" : undefined} className={i < index ? "seen" : ""} onClick={() => goTo(i)}>
-              {i < index && <Check size={13} />}{wordText(w.label)}
+              {i < index && <Check size={13} />}{wordText(w.label, "rsl")}
             </button>
           ))}
         </nav>
@@ -582,7 +588,7 @@ function Session({
               {choices.map((c, k) => (
                 <button key={c.id} onClick={() => answer(c.id)} disabled={!!picked && c.id !== current.id && c.id !== picked}
                   className={picked ? (c.id === current.id ? "right" : c.id === picked ? "wrong" : "dim") : ""}>
-                  <i>{k + 1}</i>{wordText(c.label)}
+                  <i>{k + 1}</i>{wordText(c.label, "rsl")}
                 </button>
               ))}
             </div>
@@ -595,16 +601,16 @@ function Session({
         <section className="vl-card vl-find">
           <div className="vl-find-task">
             <span className="vl-kicker">{at("Какое видео показывает жест?", "Which video shows the sign?", "Қай бейнеде осы ым?")}</span>
-            <h2 key={current.id} className="vl-word">«{wordText(current.label)}»</h2>
+            <h2 key={current.id} className="vl-word">«{wordText(current.label, "rsl")}»</h2>
             <p className="vl-help">{at("Нажмите на видео или клавишу 1–4", "Click a video or press 1–4", "Бейнені басыңыз немесе 1–4")}</p>
           </div>
           <div className="vl-video-choices">
             {choices.map((c, k) => (
               <button key={c.id} onClick={() => answer(c.id)} className={picked ? (c.id === current.id ? "right" : c.id === picked ? "wrong" : "dim") : ""}
-                aria-label={picked ? wordText(c.label) : `${at("Вариант", "Option", "Нұсқа")} ${k + 1}`}>
+                aria-label={picked ? wordText(c.label, "rsl") : `${at("Вариант", "Option", "Нұсқа")} ${k + 1}`}>
                 <i>{k + 1}</i>
                 <SignVideo word={c} small />
-                {picked && <span className="vl-video-label">{c.id === current.id ? "✓ " : ""}{wordText(c.label)}</span>}
+                {picked && <span className="vl-video-label">{c.id === current.id ? "✓ " : ""}{wordText(c.label, "rsl")}</span>}
               </button>
             ))}
           </div>
@@ -623,7 +629,7 @@ function Session({
           </div>
           <div className="vl-words vl-words--inline">
             {words.map((w) => (
-              <button key={w.id} aria-current={cameraWord?.id === w.id ? "true" : undefined} onClick={() => setCameraWord(w)}>{wordText(w.label)}</button>
+              <button key={w.id} aria-current={cameraWord?.id === w.id ? "true" : undefined} onClick={() => setCameraWord(w)}>{wordText(w.label, "rsl")}</button>
             ))}
           </div>
           {cameraWord ? (
@@ -649,7 +655,7 @@ function Session({
           {score.missed.length > 0 ? (
             <>
               <p>{at("Эти жесты вернутся на повторение завтра:", "These signs come back for review tomorrow:", "Бұл ымдар ертең қайталанады:")}</p>
-              <div className="vl-words vl-words--inline">{[...new Set(score.missed)].map((w) => <span key={w.id}>{wordText(w.label)}</span>)}</div>
+              <div className="vl-words vl-words--inline">{[...new Set(score.missed)].map((w) => <span key={w.id}>{wordText(w.label, "rsl")}</span>)}</div>
             </>
           ) : (
             <p>{at("Без ошибок. Слова вернутся на повторение через пару дней.", "No mistakes. The words will come back in a couple of days.", "Қатесіз. Сөздер бірнеше күннен кейін қайталанады.")}</p>
@@ -672,7 +678,7 @@ function Feedback({ picked, current }: { picked: string | null; current: Word })
   return (
     <p className={`vocab-feedback ${ok ? "ok" : "no"}`} role="status">
       {ok ? <Check size={18} /> : <X size={18} />}
-      {ok ? at("Верно!", "Correct!", "Дұрыс!") : `${at("Правильно", "Correct answer", "Дұрыс жауап")}: «${wordText(current.label)}»`}
+      {ok ? at("Верно!", "Correct!", "Дұрыс!") : `${at("Правильно", "Correct answer", "Дұрыс жауап")}: «${wordText(current.label, "rsl")}»`}
     </p>
   );
 }
