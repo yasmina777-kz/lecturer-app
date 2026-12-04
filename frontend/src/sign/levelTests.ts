@@ -1,3 +1,5 @@
+import { getSignLang } from "./signLanguage";
+
 /** Best end-of-level test scores (0..10), kept on this device. */
 export const TEST_KEY = "rsl-level-tests-v1";
 export function readTests(): Record<string, number> {
@@ -10,17 +12,19 @@ export function readTests(): Record<string, number> {
 
 /** First-visit placement test (/learn-test?placement=1): where to start the course. */
 export const PLACEMENT_KEY = "rsl-placement-v1";
+/** Each studied sign language keeps its own placement result. */
+const placementKey = () => (getSignLang() === "ksl" ? "ksl-placement-v1" : PLACEMENT_KEY);
 export type Placement = { level: "A1" | "A2" | "B1" | "B2"; scores?: Record<string, string>; at: string } | { skipped: true; at: string };
 export function readPlacement(): Placement | null {
   try {
-    return JSON.parse(localStorage.getItem(PLACEMENT_KEY) ?? "null");
+    return JSON.parse(localStorage.getItem(placementKey()) ?? "null");
   } catch {
     return null;
   }
 }
 export function savePlacement(p: Placement) {
   try {
-    localStorage.setItem(PLACEMENT_KEY, JSON.stringify(p));
+    localStorage.setItem(placementKey(), JSON.stringify(p));
   } catch {
     /* private mode */
   }

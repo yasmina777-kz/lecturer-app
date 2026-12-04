@@ -13,6 +13,8 @@ import { placementLevel, readTests, savePlacement, TEST_KEY } from "../sign/leve
 import "./sign-workspace.css";
 import "./sign-vocabulary.css";
 import "./fingerspell.css";
+import { useSignLang } from "../sign/signLanguage";
+import { KazakhPlacementTest } from "./KazakhLevelTest";
 
 /** End-of-level test: 10 mixed tasks on real signer videos; 8/10 passes. */
 type Task = (
@@ -77,7 +79,15 @@ function buildTasks(level: number, words: DictionaryEntry[]): Task[] {
   return shuffle([...phraseTasks(4), ...grammarTasks(3), ...wordTasks(3)]);
 }
 
+/** The placement test follows the studied sign language: ҚЖЯ gets its own test on Kazakh signer videos. */
 export function LevelTestPage() {
+  const [params] = useSearchParams();
+  const [signLang] = useSignLang();
+  if (signLang === "ksl" && params.get("placement") === "1") return <KazakhPlacementTest />;
+  return <RslLevelTestPage />;
+}
+
+function RslLevelTestPage() {
   const [params] = useSearchParams();
   const cefr = (["A1", "A2", "B1"] as const).find((c) => c === params.get("cefr"));
   const level = Math.min(3, Math.max(1, Number(params.get("level")) || 1));

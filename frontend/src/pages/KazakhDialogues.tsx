@@ -78,16 +78,46 @@ function clipIndex(phrases: Phrase[], lessons: TeacherLesson[]) {
 
 /** Cards for the course page and the Dialogues page (ҚЖЯ). */
 export function KazakhDialogueCards() {
+  const { data } = useTeacherLessons();
+  const { language } = useLanguage();
+  const clips = useMemo(() => (data ? clipIndex(data.phrases.items, data.teacher.lessons) : null), [data]);
   return (
-    <div className="ksl-teacher-grid ksl-dialogue-grid">
-      {KSL_SCENARIOS.map((s, k) => (
-        <Link key={s.id} className={`panel ksl-teacher-card ksl-dialogue-card tone-${k % 3} card-motion`} to={`/course/kz/dialogue/${s.id}`}>
-          <span className="ksl-feature-icon"><MessageCircle size={20} /></span>
-          <strong>{at(s.title[0], s.title[0], s.title[1])}</strong>
-          <span>{at(s.about[0], s.about[0], s.about[1])}</span>
-          <span>{at(`${s.turns.length} реплик`, `${s.turns.length} turns`, `${s.turns.length} реплика`)}</span>
-        </Link>
-      ))}
+    <div className="ksl-dialogue-grid">
+      {KSL_SCENARIOS.map((s, k) => {
+        // a chat preview: the first reply, then the partner's first question and the answer to it
+        const ask = s.turns.find((t) => t.partner);
+        const bubbles: { who: "me" | "them"; kk: string }[] = [
+          { who: "me", kk: s.turns[0].answer },
+          ...(ask ? [{ who: "them" as const, kk: ask.partner! }, { who: "me" as const, kk: ask.answer }] : []),
+        ];
+        const face = clips?.get(s.turns[0].answer)?.youtube;
+        return (
+          <Link key={s.id} className={`ksl-dialogue-card tone-${k % 3} card-motion`} to={`/course/kz/dialogue/${s.id}`}>
+            <span className="ksl-dialogue-top">
+              <span className="ksl-dialogue-face">
+                {face ? <img src={`https://i.ytimg.com/vi/${face}/mqdefault.jpg`} alt="" loading="lazy" /> : <MessageCircle size={20} />}
+              </span>
+              <span>
+                <strong>{at(s.title[0], s.title[0], s.title[1])}</strong>
+                <small>{at(s.about[0], s.about[0], s.about[1])}</small>
+              </span>
+            </span>
+            <span className="ksl-chat" aria-hidden="true">
+              {bubbles.map((b, j) => (
+                <span key={j} className={`ksl-bubble ${b.who}`} style={{ "--j": j } as React.CSSProperties}>
+                  {b.kk}
+                  {language !== "kk" && clips?.get(b.kk)?.ru && <em>{clips.get(b.kk)!.ru}</em>}
+                </span>
+              ))}
+            </span>
+            <span className="ksl-dialogue-foot">
+              <span className="ksl-chip">{at(`${s.turns.length} реплик`, `${s.turns.length} turns`, `${s.turns.length} реплика`)}</span>
+              <span className="ksl-chip"><Camera size={13} /> {at("камера", "camera", "камера")}</span>
+              <span className="ksl-go">{at("Начать", "Start", "Бастау")} <ArrowRight size={15} /></span>
+            </span>
+          </Link>
+        );
+      })}
     </div>
   );
 }
