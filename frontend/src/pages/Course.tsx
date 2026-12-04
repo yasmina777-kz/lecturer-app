@@ -423,9 +423,9 @@ export function CoursePage() {
       <p className="fs-credit">
         {at(
           kz
-            ? "Жесты — видео носителей казахского жестового языка из словаря SURDO.KZ (МОН РК); курс не проверен сертифицированным переводчиком."
-            : "Жесты — видео носителей РЖЯ (Slovo, Bukva · ai-forever). Порядок и правила — по учебной литературе; курс не проверен сертифицированным переводчиком.",
-          "Signs are native-signer videos (Slovo, Bukva). Rules follow textbooks; not reviewed by a certified interpreter.",
+            ? "Жесты — видео носителей казахского жестового языка из словаря SURDO.KZ (МОН РК)."
+            : "Жесты — видео носителей РЖЯ (Slovo, Bukva · ai-forever). Порядок и правила — по учебной литературе.",
+          "Signs are native-signer videos (Slovo, Bukva). Rules follow textbooks.",
           kz ? "Ымдар — SURDO.KZ сөздігіндегі қазақ ым тілі бейнелері." : "Ымдар — Slovo, Bukva бейнелері.",
         )}
       </p>

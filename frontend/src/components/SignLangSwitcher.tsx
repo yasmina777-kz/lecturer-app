@@ -1,22 +1,11 @@
 import { at } from "../i18n/automation";
-import { getLanguage, setLanguage } from "../i18n";
-import { useAuth } from "../context/AuthContext";
-import { patch } from "../api/httpClient";
-import type { Language, User } from "../types/auth";
 import { useSignLang, type SignLang } from "../sign/signLanguage";
 
-/** Switch the studied sign language; РЖЯ → Russian interface, ҚЖЯ → Kazakh
- * interface (saved in the profile like RU/KZ). English stays English. */
+/** Switch the studied sign language. The interface language stays as the
+ * user set it (RU / KZ / EN): choosing ҚЖЯ must not turn the site Kazakh. */
 export function useChooseSignLang() {
   const [lang, setLang] = useSignLang();
-  const { user, setUser } = useAuth();
-  const choose = (next: SignLang) => {
-    setLang(next);
-    const ui: Language = next === "ksl" ? "kk" : "ru";
-    if (getLanguage() === ui || getLanguage() === "en") return;
-    setLanguage(ui);
-    if (user) patch<User>("/auth/language", { language: ui }).then(setUser).catch(() => undefined);
-  };
+  const choose = (next: SignLang) => setLang(next);
   return [lang, choose] as const;
 }
 

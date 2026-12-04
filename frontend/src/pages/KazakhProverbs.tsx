@@ -41,17 +41,8 @@ export function ProverbsTab() {
   return (
     <>
       <p className="ksl-practice-note">
-        {at("Уровень B1. Пословицы и сказки на ҚЖЯ от SURDO.KZ: смотрим, читаем перевод, разбираем отдельные жесты.", "Level B1. Kazakh proverbs and fairy tales in sign language from SURDO.KZ.", "B1 деңгейі. SURDO.KZ-тің ым тіліндегі мақал-мәтелдері мен ертегілері: қараймыз, аудармасын оқимыз, ымдарды талдаймыз.")}
+        {at("Уровень B1. Казахские пословицы на ҚЖЯ от SURDO.KZ: смотрим, читаем перевод, разбираем отдельные жесты.", "Level B1. Kazakh proverbs in sign language from SURDO.KZ.", "B1 деңгейі. SURDO.KZ-тің ым тіліндегі мақал-мәтелдері: қараймыз, аудармасын оқимыз, ымдарды талдаймыз.")}
       </p>
-      <div className="ksl-teacher-grid">
-        {data.tales.map((t) => (
-          <Link key={t.youtube} className="panel ksl-teacher-card card-motion" to={`/course/kz/proverbs?tale=${t.youtube}`}>
-            <img src={`https://i.ytimg.com/vi/${t.youtube}/mqdefault.jpg`} alt="" loading="lazy" />
-            <strong>{language === "kk" ? t.kk : `${t.kk} · ${t.ru}`}</strong>
-            <span>{at("сказка", "fairy tale", "ертегі")} · {minutes(t.duration)}</span>
-          </Link>
-        ))}
-      </div>
       <div className="ksl-phrase-chips">
         {data.proverbs.slice(0, 8).map((p) => (
           <Link key={p.youtube} to={`/course/kz/proverbs?p=${p.youtube}`}>
@@ -72,13 +63,12 @@ export function KazakhProverbsPage() {
   const { language } = useLanguage();
   const showRu = language !== "kk";
   const params = new URLSearchParams(window.location.search);
-  const [mode, setMode] = useState<"watch" | "quiz" | "tales">(params.get("tale") ? "tales" : "watch");
+  const [mode, setMode] = useState<"watch" | "quiz">("watch");
   if (error) return <p className="translate-status error">{at("Не удалось загрузить пословицы.", "Could not load proverbs.", "Мақалдар жүктелмеді.")}</p>;
   if (!data) return <p>…</p>;
   const modes = [
     { id: "watch" as const, label: at("Пословицы", "Proverbs", "Мақал-мәтелдер") },
     { id: "quiz" as const, label: at("Узнай пословицу", "Recognise", "Мақалды таны") },
-    { id: "tales" as const, label: at("Сказки", "Fairy tales", "Ертегілер") },
   ];
   return (
     <div className="sign-workspace vocab fingerspell course">
@@ -88,13 +78,13 @@ export function KazakhProverbsPage() {
       <div className="page-heading">
         <div>
           <span className="eyebrow">ҚЖЯ · B1</span>
-          <h1>{at("Пословицы и сказки", "Proverbs and fairy tales", "Мақал-мәтелдер мен ертегілер")}</h1>
+          <h1>{at("Пословицы", "Proverbs", "Мақал-мәтелдер")}</h1>
           <p>
             <BookOpen size={15} />{" "}
             {at(
-              `Казахские пословицы (${data.proverbs.length}) и сказки (${data.tales.length}) на жестовом языке. Под пословицей — жесты из словаря, которые в ней встречаются.`,
-              `${data.proverbs.length} proverbs and ${data.tales.length} fairy tales in Kazakh Sign Language.`,
-              `Ым тіліндегі ${data.proverbs.length} мақал және ${data.tales.length} ертегі. Мақалдың астында — сөздіктегі ымдар.`,
+              `Казахские пословицы на жестовом языке (${data.proverbs.length}). Под пословицей — жесты из словаря, которые в ней встречаются.`,
+              `${data.proverbs.length} proverbs in Kazakh Sign Language.`,
+              `Ым тіліндегі ${data.proverbs.length} мақал. Мақалдың астында — сөздіктегі ымдар.`,
             )}
           </p>
         </div>
@@ -110,8 +100,7 @@ export function KazakhProverbsPage() {
         ))}
       </ol>
       {mode === "watch" && <ProverbWatch items={data.proverbs} showRu={showRu} first={params.get("p")} onQuiz={() => setMode("quiz")} />}
-      {mode === "quiz" && <ProverbQuiz items={data.proverbs} showRu={showRu} onDone={() => setMode("tales")} />}
-      {mode === "tales" && <Tales items={data.tales} showRu={showRu} first={params.get("tale")} />}
+      {mode === "quiz" && <ProverbQuiz items={data.proverbs} showRu={showRu} />}
       <p className="fs-credit">
         {at("Видео: ", "Video: ", "Бейне: ")}
         <a href={data.channel} target="_blank" rel="noreferrer">SURDO.KZ «Сурдосервер»</a> · {at("официальный плеер YouTube", "official YouTube player", "YouTube ресми ойнатқышы")}
@@ -170,7 +159,7 @@ function ProverbWatch({ items, showRu, first, onQuiz }: { items: Proverb[]; show
   );
 }
 
-function ProverbQuiz({ items, showRu, onDone }: { items: Proverb[]; showRu: boolean; onDone: () => void }) {
+function ProverbQuiz({ items, showRu }: { items: Proverb[]; showRu: boolean }) {
   const qs = useMemo(() => shuffle(items).slice(0, 6), [items]);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -181,7 +170,7 @@ function ProverbQuiz({ items, showRu, onDone }: { items: Proverb[]; showRu: bool
     return (
       <section className="panel fs-done">
         <h2>{at("Проверка", "Check", "Тексеру")}: {score} / {qs.length}</h2>
-        <button className="button primary" onClick={onDone}>{at("К сказкам", "To fairy tales", "Ертегілерге")} <ArrowRight size={16} /></button>
+        <Link className="button primary" to="/course">{at("К урокам ҚЖЯ", "To Kazakh SL lessons", "ҚЫТ сабақтарына")} <ArrowRight size={16} /></Link>
       </section>
     );
   return (
@@ -236,6 +225,61 @@ function Tales({ items, showRu, first }: { items: Tale[]; showRu: boolean; first
           ))}
         </div>
       </section>
+    </div>
+  );
+}
+
+/** «Видеотека» on the Kazakh course page: signed fairy tales now; a place for
+ * more long videos (films, stories) in sign language later. */
+export function KslVideoLibrary() {
+  const { data } = useProverbs();
+  const { language } = useLanguage();
+  if (!data) return null;
+  return (
+    <section className="ksl-practice ksl-library">
+      <div className="ksl-practice-head">
+        <h2>{at("Видеотека", "Video library", "Бейнетека")}</h2>
+      </div>
+      <p className="ksl-practice-note">
+        {at("Сказки на казахском жестовом языке с субтитрами (SURDO.KZ). Смотрите целиком и ищите знакомые жесты.", "Fairy tales in Kazakh Sign Language with subtitles (SURDO.KZ).", "Қазақ ым тіліндегі ертегілер, жазуымен (SURDO.KZ). Толық қарап, таныс ымдарды іздеңіз.")}
+      </p>
+      <div className="ksl-library-grid">
+        {data.tales.map((t) => (
+          <Link key={t.youtube} className="panel ksl-library-card card-motion" to={`/course/kz/tales?v=${t.youtube}`}>
+            <span className="ksl-library-thumb">
+              <img src={`https://i.ytimg.com/vi/${t.youtube}/hqdefault.jpg`} alt="" loading="lazy" />
+              <small>{minutes(t.duration)}</small>
+            </span>
+            <strong>{t.kk}</strong>
+            {language !== "kk" && <span>{t.ru}</span>}
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function KazakhTalesPage() {
+  const { data, error } = useProverbs();
+  const { language } = useLanguage();
+  if (error) return <p className="translate-status error">{at("Не удалось загрузить видео.", "Could not load videos.", "Бейнелер жүктелмеді.")}</p>;
+  if (!data) return <p>…</p>;
+  return (
+    <div className="sign-workspace vocab fingerspell course">
+      <Link className="text-link back-link" to="/course">
+        <ArrowLeft size={16} /> {at("Все уроки ҚЖЯ", "All Kazakh SL lessons", "Барлық ҚЫТ сабақтары")}
+      </Link>
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">ҚЖЯ · {at("ВИДЕОТЕКА", "VIDEO LIBRARY", "БЕЙНЕТЕКА")}</span>
+          <h1>{at("Сказки", "Fairy tales", "Ертегілер")}</h1>
+        </div>
+      </div>
+      <Tales items={data.tales} showRu={language !== "kk"} first={new URLSearchParams(window.location.search).get("v")} />
+      <p className="fs-credit">
+        {at("Видео: ", "Video: ", "Бейне: ")}
+        <a href={data.channel} target="_blank" rel="noreferrer">SURDO.KZ «Сурдосервер»</a> · {at("официальный плеер YouTube", "official YouTube player", "YouTube ресми ойнатқышы")}
+      </p>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Camera, Check, CheckCircle2, Play, Search, Turtl
 import { WordPracticeCamera } from "../components/WordPracticeCamera";
 import { YouTubeClip, loadYouTubeApi } from "../components/YouTubeClip";
 import { loadKslWordModel } from "../sign/wordRecognizer";
+import { KslVideoLibrary } from "./KazakhProverbs";
 import { KazakhTeacherSection, KslClip, teacherSegment, useTeacherLessons } from "./KazakhTeacher";
 import { at } from "../i18n/automation";
 import { useLanguage } from "../i18n";
@@ -238,6 +239,7 @@ export function KazakhCourseList() {
       </h2>
       <KslTopicCards lessons={levelLessons} progress={progress} next={levelNext} />
       <KazakhTeacherSection />
+      <KslVideoLibrary />
     </>
   );
 }

@@ -762,9 +762,9 @@ export function SignDictionaryPage() {
               </summary>
               <p>
                 {at(
-                  "Слова, для которых есть движения, показываются последовательно. Неизвестные слова не пропускаются. Это пробный показ слов, а не проверенный перевод предложения на РЖЯ.",
-                  "Available signs play in sequence. Unknown words are never silently skipped. This is an experimental sign sequence, not a verified sentence translation into RSL.",
-                  "Қолжетімді ымдар ретімен көрсетіледі. Белгісіз сөздер түсіп қалмайды. Бұл — сынақ көрсетілімі, сөйлемнің тексерілген аудармасы емес.",
+                  "Слова, для которых есть движения, показываются последовательно. Неизвестные слова не пропускаются. Это показ слов по порядку, а не полный перевод предложения.",
+                  "Available signs play in sequence. Unknown words are never silently skipped. Signs are shown word by word, not as a full sentence translation.",
+                  "Қолжетімді ымдар ретімен көрсетіледі. Белгісіз сөздер түсіп қалмайды. Ымдар сөзбе-сөз көрсетіледі, бұл сөйлемнің толық аудармасы емес.",
                 )}
               </p>
             </details>

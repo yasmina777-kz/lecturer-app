@@ -1176,3 +1176,10 @@ button.ksl-topic-card { padding: 0; text-align: left; font: inherit; cursor: poi
 .ksl-proverb-signs button[aria-pressed="true"] { background: var(--p-accent, #2f6bff); border-color: var(--p-accent, #2f6bff); color: #fff; }
 .ksl-proverb-list { max-height: 420px; overflow-y: auto; }
 .ksl-proverb-list button { text-align: left; }
+.ksl-library { margin-top: 18px; }
+.ksl-library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.ksl-library-card { display: grid; gap: 4px; padding: 10px; text-decoration: none; color: inherit; }
+.ksl-library-card span:not(.ksl-library-thumb) { color: var(--p-muted, #5b6472); font-size: .9rem; }
+.ksl-library-thumb { position: relative; display: block; }
+.ksl-library-thumb img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: #e8ecf2; display: block; }
+.ksl-library-thumb small { position: absolute; right: 8px; bottom: 8px; background: rgba(0, 0, 0, .7); color: #fff; border-radius: 6px; padding: 2px 6px; font-size: .78rem; }

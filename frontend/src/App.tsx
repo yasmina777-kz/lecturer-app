@@ -32,6 +32,7 @@ const CoursePage = lazyPage(() => import("./pages/Course").then(m => ({default:m
 const CourseUnitPage = lazyPage(() => import("./pages/Course").then(m => ({default:m.CourseUnitPage})));
 const KazakhTeacherLessonPage = lazyPage(() => import("./pages/KazakhTeacher").then(m => ({default:m.KazakhTeacherLessonPage})));
 const KazakhProverbsPage = lazyPage(() => import("./pages/KazakhProverbs").then(m => ({default:m.KazakhProverbsPage})));
+const KazakhTalesPage = lazyPage(() => import("./pages/KazakhProverbs").then(m => ({default:m.KazakhTalesPage})));
 const KazakhPhrasesPage = lazyPage(() => import("./pages/KazakhTeacher").then(m => ({default:m.KazakhPhrasesPage})));
 const KazakhDialoguePage = lazyPage(() => import("./pages/KazakhDialogues").then(m => ({default:m.KazakhDialoguePage})));
 const KazakhLessonPage = lazyPage(() => import("./pages/KazakhCourse").then(m => ({default:m.KazakhLessonPage})));
@@ -129,6 +130,7 @@ export function App() {
             <Route path="course/kz/dialogue/:id" element={<KazakhDialoguePage />} />
             <Route path="course/kz/phrases" element={<KazakhPhrasesPage />} />
             <Route path="course/kz/proverbs" element={<KazakhProverbsPage />} />
+            <Route path="course/kz/tales" element={<KazakhTalesPage />} />
             <Route path="course/kz/teacher/:vid" element={<KazakhTeacherLessonPage />} />
             <Route path="course/kz/:id" element={<KazakhLessonPage />} />
             <Route path="course/:id" element={<CourseUnitPage />} />

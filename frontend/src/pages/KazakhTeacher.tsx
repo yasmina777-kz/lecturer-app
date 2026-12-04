@@ -68,7 +68,7 @@ export function KazakhTeacherSection() {
     { id: "dialogues" as const, icon: MessageCircle, label: at("Диалоги", "Dialogues", "Диалогтар"), count: 3 },
     { id: "videos" as const, icon: Video, label: at("Видеоуроки", "Video lessons", "Бейнесабақтар"), count: data.teacher.lessons.length },
     { id: "phrases" as const, icon: Users, label: at("Фразы", "Phrases", "Сөйлемдер"), count: phrases.length },
-    { id: "proverbs" as const, icon: BookOpen, label: at("Пословицы и сказки", "Proverbs & tales", "Мақалдар мен ертегілер"), count: 36 },
+    { id: "proverbs" as const, icon: BookOpen, label: at("Пословицы", "Proverbs", "Мақалдар"), count: 32 },
   ];
   return (
     <section className="ksl-practice">

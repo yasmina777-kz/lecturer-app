@@ -128,8 +128,8 @@ export function PhraseUnderstandingPage() {
       )}
       <p className="fs-credit">
         {at(
-          "Фразы составлены по правилам РЖЯ из видео словаря (разные носители). Это упражнение на понимание, а не сертифицированный перевод.",
-          "Phrases are built from dictionary videos in RSL order; not a certified translation.",
+          "Фразы составлены по правилам РЖЯ из видео словаря (разные носители). Это упражнение на понимание.",
+          "Phrases are built from dictionary videos in RSL order.",
           "Сөйлемдер сөздік бейнелерінен құрастырылған.",
         )}
       </p>

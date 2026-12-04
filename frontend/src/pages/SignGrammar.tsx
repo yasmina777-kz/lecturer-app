@@ -214,8 +214,8 @@ export function SignGrammarPage() {
         </ul>
         <p>
           {at(
-            "Это упрощённое введение. Жесты и грамматика различаются по регионам и между носителями; уроки не проверены сертифицированным переводчиком РЖЯ — уточняйте у преподавателя.",
-            "This is a simplified introduction. Signs and grammar vary by region and signer; lessons are not reviewed by a certified RSL interpreter.",
+            "Это упрощённое введение. Жесты и грамматика различаются по регионам и между носителями.",
+            "This is a simplified introduction. Signs and grammar vary by region and signer.",
             "Бұл жеңілдетілген кіріспе; ымдар аймаққа қарай өзгереді.",
           )}
         </p>
