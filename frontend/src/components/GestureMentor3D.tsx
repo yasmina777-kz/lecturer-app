@@ -14,6 +14,7 @@ import { loadAvatar } from "../sign/avatarModel";
 import { bindFace, blinker, loadSavedMotion } from "../sign/avatarClips";
 import { polishSignMotion } from "../sign/polishSignMotion";
 import { shareForearmTwist } from "../sign/forearmTwist";
+import { relaxHands } from "../sign/relaxedHands";
 
 export type GestureAngle = "front" | "three-quarter" | "side";
 export function GestureMentor3D({
@@ -333,13 +334,14 @@ export function GestureMentor3D({
         let idleClip: THREE.AnimationClip | undefined;
         try {
           const [sourcesList, idle] = await motionsPromise;
-          idleClip = idle?.clone();
+          // the idle holds the same relaxed pose: turn its hands the same way
+          idleClip = idle ? relaxHands(idle.clone(), model) : undefined;
           if (urls.length) {
             const sources = new Map(sourcesList);
             if (!alive) return;
             clips = [
               composeMotion(
-                urls.map((url) => shareForearmTwist(polishSignMotion(sources.get(url)!), model!)),
+                urls.map((url) => shareForearmTwist(relaxHands(polishSignMotion(sources.get(url)!), model!), model!)),
                 undefined,
                 JSON.parse(trimKey),
               ),
