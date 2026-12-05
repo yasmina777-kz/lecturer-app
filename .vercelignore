@@ -403,3 +403,6 @@ frontend/public/avatars/woman01/
 
 # Promo video sources and renders are not part of the site.
 promo-video
+
+# WiLoR hand tracker: local model, weights and data, not part of the site
+ml/wilor/
