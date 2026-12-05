@@ -1,22 +1,16 @@
 import * as THREE from "three";
 
-/** Cleans the automatic video solve of the realistic avatar so it moves like a
- * person rather than a tracker: single-frame spikes are removed, then a
- * zero-phase Gaussian smooths every joint (wrists and fingers included — they
- * carried most of the visible tremor). A per-bone cap on the correction keeps
- * handshapes, contacts and deliberate fast movements. Timing and the cached
- * source clip are unchanged (works on a clone).
- *
- * Measured on 120 clips: wrist jitter 5.4° → 1.4° per frame, fingers 3.8° →
- * 1.4°, arms 2.5° → 0.9°, while the range of motion stays within ~10%.
- */
+/** Symmetric, time-aware tracker cleanup. Timing, held handshapes, two boundary
+ * keys and cached source clips stay exact; every correction is bounded against
+ * the ORIGINAL rotation and filtering never bridges a sparse capture gap. */
 const GROUPS: [RegExp, { sigma: number; cap: number; spike: number }][] = [
-  [/Hand(?:Thumb|Index|Middle|Ring|Pinky)\d/, { sigma: 1.2, cap: 6, spike: 5 }],
-  [/(?:Left|Right)Hand\.quaternion$/, { sigma: 2, cap: 9, spike: 6 }],
-  [/(?:Left|Right)(?:Shoulder|Arm|ForeArm)\.quaternion$/, { sigma: 1.8, cap: 8, spike: 6 }],
-  [/(?:Spine\d?|Neck|Head|Hips)\.quaternion$/, { sigma: 1.5, cap: 4, spike: 4 }],
+  [/Hand(?:Thumb|Index|Middle|Ring|Pinky)\d/, { sigma: 1.2, cap: 2, spike: 5 }],
+  [/(?:Left|Right)Hand\.quaternion$/, { sigma: 1.5, cap: 4, spike: 6 }],
+  [/(?:Left|Right)(?:Shoulder|Arm|ForeArm)\.quaternion$/, { sigma: 1.6, cap: 5, spike: 6 }],
+  [/(?:Spine\d?|Neck|Head|Hips)\.quaternion$/, { sigma: 1.2, cap: 3, spike: 4 }],
 ];
-const DENSE = 0.05; // s: only filter between keys of the 30 fps capture
+const MAX_STEP = 0.05;
+const HOLD = THREE.MathUtils.degToRad(0.1);
 
 export function polishSignMotion(source: THREE.AnimationClip) {
   const clip = source.clone();
@@ -24,54 +18,60 @@ export function polishSignMotion(source: THREE.AnimationClip) {
   for (const track of clip.tracks) {
     if (!(track instanceof THREE.QuaternionKeyframeTrack)) continue;
     const cfg = GROUPS.find(([re]) => re.test(track.name))?.[1];
-    if (!cfg) continue;
     const t = track.times, n = t.length;
-    if (n < 5) continue;
-    // Normalised copy in one hemisphere, so averaging never flips a joint.
-    const q = new Float64Array(n * 4);
+    if (!cfg || n < 5 || track.getValueSize() !== 4 ||
+        track.getInterpolation() !== THREE.InterpolateLinear) continue;
+    if (Array.from(track.values).some(v => !Number.isFinite(v)) ||
+        Array.from(t).some((v, i) => !Number.isFinite(v) || (i > 0 && v <= t[i - 1]))) continue;
+    const original = new Float64Array(n * 4);
+    let valid = true;
     for (let i = 0; i < n; i++) {
-      a.fromArray(track.values, i * 4).normalize();
-      if (i > 0) {
-        b.set(q[i * 4 - 4], q[i * 4 - 3], q[i * 4 - 2], q[i * 4 - 1]);
-        if (a.dot(b) < 0) a.set(-a.x, -a.y, -a.z, -a.w);
-      }
-      q[i * 4] = a.x; q[i * 4 + 1] = a.y; q[i * 4 + 2] = a.z; q[i * 4 + 3] = a.w;
+      a.fromArray(track.values, i * 4);
+      if (a.lengthSq() < 1e-12) { valid = false; break; }
+      a.normalize().toArray(original, i * 4);
     }
-    const orig = q.slice();
-    const get = (arr: Float64Array, i: number, out: THREE.Quaternion) =>
-      out.set(arr[i * 4], arr[i * 4 + 1], arr[i * 4 + 2], arr[i * 4 + 3]);
-    const put = (arr: Float64Array, i: number, v: THREE.Quaternion) => {
-      arr[i * 4] = v.x; arr[i * 4 + 1] = v.y; arr[i * 4 + 2] = v.z; arr[i * 4 + 3] = v.w;
-    };
-    const dense = (i: number) => t[i] - t[i - 1] <= DENSE && t[i + 1] - t[i] <= DENSE;
-    // 1. Spikes: a key far from its neighbours while the neighbours agree.
+    if (!valid) continue;
+    const get = (arr: Float64Array, i: number, out: THREE.Quaternion) => out.fromArray(arr, i * 4);
+    const dense = (left: number, right: number) => t[right] - t[left] <= MAX_STEP;
+    // Use an immutable snapshot, so spike removal has no forward-scan bias.
+    const cleaned = original.slice();
     const spike = THREE.MathUtils.degToRad(cfg.spike);
-    for (let pass = 0; pass < 2; pass++)
-      for (let i = 1; i < n - 1; i++) {
-        if (!dense(i)) continue;
-        get(q, i - 1, a); get(q, i + 1, b);
-        const gap = a.angleTo(b);
-        c.copy(a).slerp(b, 0.5);
-        get(q, i, a);
-        const off = a.angleTo(c);
-        if (off > spike && gap < off) put(q, i, c);
-      }
-    // 2. Zero-phase Gaussian with a bounded correction.
-    const radius = Math.ceil(cfg.sigma * 2.5);
+    for (let i = 2; i < n - 2; i++) {
+      if (!dense(i - 1, i) || !dense(i, i + 1)) continue;
+      get(original, i - 1, a); get(original, i + 1, b);
+      const gap = a.angleTo(b);
+      c.copy(a).slerp(b, (t[i] - t[i - 1]) / (t[i + 1] - t[i - 1]));
+      get(original, i, a);
+      const offset = a.angleTo(c);
+      if (offset > spike && gap < offset) c.toArray(cleaned, i * 4);
+    }
+    const sigma = cfg.sigma / 30, window = 2.5 * sigma;
     const cap = THREE.MathUtils.degToRad(cfg.cap);
-    for (let i = 1; i < n - 1; i++) {
-      if (!dense(i)) continue;
+    for (let i = 2; i < n - 2; i++) {
+      if (!dense(i - 1, i) || !dense(i, i + 1)) continue;
+      get(original, i, a);
+      get(original, i - 1, b); get(original, i + 1, c);
+      if (a.angleTo(b) < HOLD && a.angleTo(c) < HOLD) continue;
       let x = 0, y = 0, z = 0, w = 0;
-      for (let k = -radius; k <= radius; k++) {
-        const j = i + k;
-        if (j < 0 || j >= n || Math.abs(t[j] - t[i]) > (radius + 0.5) * DENSE) continue;
-        const wt = Math.exp(-(k * k) / (2 * cfg.sigma * cfg.sigma));
-        x += q[j * 4] * wt; y += q[j * 4 + 1] * wt; z += q[j * 4 + 2] * wt; w += q[j * 4 + 3] * wt;
+      const add = (j: number) => {
+        get(cleaned, j, b);
+        const weight = Math.exp(-0.5 * ((t[j] - t[i]) / sigma) ** 2) * (a.dot(b) < 0 ? -1 : 1);
+        x += b.x * weight; y += b.y * weight; z += b.z * weight; w += b.w * weight;
+      };
+      add(i);
+      for (let j = i - 1; j >= 0 && t[i] - t[j] <= window; j--) {
+        if (!dense(j, j + 1)) break;
+        add(j);
       }
-      c.set(x, y, z, w).normalize();
-      get(orig, i, a);
-      const d = a.angleTo(c);
-      if (d > 1e-6) a.slerp(c, Math.min(1, cap / d));
+      for (let j = i + 1; j < n && t[j] - t[i] <= window; j++) {
+        if (!dense(j - 1, j)) break;
+        add(j);
+      }
+      c.set(x, y, z, w);
+      if (c.lengthSq() < 1e-12) continue;
+      c.normalize();
+      const angle = a.angleTo(c);
+      if (angle > 1e-6) a.slerp(c, Math.min(1, cap / angle));
       a.toArray(track.values, i * 4);
     }
   }

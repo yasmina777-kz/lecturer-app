@@ -39,7 +39,7 @@ export function SignSequencePlayer({ only, ...props }: PlayerProps) {
   const avatarReady = !!forAvatar && forAvatar.steps.length > 0 && forAvatar.missing.length === 0;
   if (only === "avatar")
     return forAvatar && avatarReady ? (
-      <AvatarSequencePlayer {...props} plan={forAvatar} modelUrl={`${AVATAR_MODEL}?v=3`} framing="sign" studio />
+      <AvatarSequencePlayer {...props} plan={forAvatar} modelUrl={`${AVATAR_MODEL}?v=4`} framing="sign" studio />
     ) : (
       <p className="player-mode-note">{lib ? at("Для этого жеста аватара нет.", "No avatar for this sign.", "Аватар жоқ.") : "…"}</p>
     );
@@ -57,7 +57,7 @@ export function SignSequencePlayer({ only, ...props }: PlayerProps) {
         </button>
       </div>
       {showAvatar ? (
-        <AvatarSequencePlayer {...props} plan={forAvatar!} modelUrl={`${AVATAR_MODEL}?v=3`} framing="sign" studio />
+        <AvatarSequencePlayer {...props} plan={forAvatar!} modelUrl={`${AVATAR_MODEL}?v=4`} framing="sign" studio />
       ) : (
         <HumanSequencePlayer plan={props.plan} autoPlay={props.autoPlay} onLetterChange={props.onLetterChange} />
       )}
