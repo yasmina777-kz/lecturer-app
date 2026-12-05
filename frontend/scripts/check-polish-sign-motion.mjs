@@ -8,8 +8,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 let code=ts.transpileModule(await readFile(new URL("../src/sign/polishSignMotion.ts",import.meta.url),"utf8"),
   {compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2020}}).outputText;
 code=code.replace('"three"',JSON.stringify(new URL("../node_modules/three/build/three.module.js",import.meta.url).href));
-const {polishSignMotion}=await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
+const {polishSignMotion,trackerFlips}=await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
 const axis=new THREE.Vector3(0,0,1);
+let flipKeys=0;
 const make=(name,angles,times=angles.map((_,i)=>i/30))=>new THREE.QuaternionKeyframeTrack(
   name,times,angles.flatMap(v=>new THREE.Quaternion().setFromAxisAngle(axis,THREE.MathUtils.degToRad(v)).toArray()));
 const rotation=(track,i)=>new THREE.Quaternion().fromArray(track.values,i*4).normalize();
@@ -31,8 +32,11 @@ function check(clip) {
       /(?:Left|Right)Hand\.quaternion$/.test(a.name)?4:
       /(?:Shoulder|Arm|ForeArm)\.quaternion$/.test(a.name)?5:
       /(?:Spine\d?|Neck|Head|Hips)\.quaternion$/.test(a.name)?3:0;
+    // tracker flips of the wrist/forearm are replaced outright (not bounded)
+    const flips=/(?:Left|Right)(?:Hand|Shoulder|Arm|ForeArm)\.quaternion$/.test(a.name)?trackerFlips(a.times,a.values)[0]:new Uint8Array(a.times.length);
     for(let i=0;i<a.times.length;i++) {
       const delta=THREE.MathUtils.radToDeg(rotation(a,i).angleTo(rotation(b,i)));
+      if(flips[i]) {flipKeys++;continue;}
       max=Math.max(max,delta);
       assert.ok(delta<=cap+0.001,a.name+" exceeds its correction limit: "+delta);
       assert.ok(Math.abs(rotation(b,i).length()-1)<1e-6,"non-unit rotation");
@@ -65,6 +69,9 @@ const gap=make("mixamorig:RightHand.quaternion",[0,0,0,0,0,90,90,90,90,90],[0,.0
 assert.deepEqual(check(new THREE.AnimationClip("gap",-1,[gap])).result.tracks[0].values,gap.values,"filter crossed a missing interval");
 const step=make("mixamorig:RightHand.quaternion",angles);step.setInterpolation(THREE.InterpolateDiscrete);
 assert.deepEqual(check(new THREE.AnimationClip("step",2,[step])).result.tracks[0].values,step.values,"STEP keys changed");
+const flipTrack=make("mixamorig:RightForeArm.quaternion",[0,2,4,6,8,170,172,10,12,14,16,18]);
+const flipFixed=check(new THREE.AnimationClip("flip",-1,[flipTrack])).result.tracks[0];
+for(let i=1;i<12;i++) assert.ok(THREE.MathUtils.radToDeg(rotation(flipFixed,i-1).angleTo(rotation(flipFixed,i)))<10,"tracker flip left in place at key "+i);
 let actualBefore=0,actualAfter=0;
 const files=process.argv.slice(2);
 if(!files.length) files.push(new URL("../public/avatars/alex/ready-idle.glb",import.meta.url),new URL("../public/avatars/alex/prepared-thanks.glb",import.meta.url));
@@ -79,4 +86,5 @@ for(const file of files) {
  }
 }
 assert.ok(actualAfter<actualBefore,"saved-motion jitter was not reduced");
-console.log("PASS: source, timing, endpoints, held shapes, antipodal quaternions, gaps, STEP tracks and saved motions.");
+console.log("repaired tracker-flip keys:",flipKeys);
+console.log("PASS: source, timing, endpoints, held shapes, antipodal quaternions, gaps, STEP tracks, tracker flips and saved motions.");
