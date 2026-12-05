@@ -13,6 +13,7 @@ import { at } from "../i18n/automation";
 import { loadAvatar } from "../sign/avatarModel";
 import { bindFace, blinker, loadSavedMotion } from "../sign/avatarClips";
 import { polishSignMotion } from "../sign/polishSignMotion";
+import { shareForearmTwist } from "../sign/forearmTwist";
 
 export type GestureAngle = "front" | "three-quarter" | "side";
 export function GestureMentor3D({
@@ -338,7 +339,7 @@ export function GestureMentor3D({
             if (!alive) return;
             clips = [
               composeMotion(
-                urls.map((url) => polishSignMotion(sources.get(url)!)),
+                urls.map((url) => shareForearmTwist(polishSignMotion(sources.get(url)!), model!)),
                 undefined,
                 JSON.parse(trimKey),
               ),

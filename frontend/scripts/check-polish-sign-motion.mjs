@@ -72,6 +72,29 @@ assert.deepEqual(check(new THREE.AnimationClip("step",2,[step])).result.tracks[0
 const flipTrack=make("mixamorig:RightForeArm.quaternion",[0,2,4,6,8,170,172,10,12,14,16,18]);
 const flipFixed=check(new THREE.AnimationClip("flip",-1,[flipTrack])).result.tracks[0];
 for(let i=1;i<12;i++) assert.ok(THREE.MathUtils.radToDeg(rotation(flipFixed,i-1).angleTo(rotation(flipFixed,i)))<10,"tracker flip left in place at key "+i);
+// Forearm twist sharing: the hand ends exactly where it was, the forearm takes
+// part of the roll, and a turn past 180° does not flip the forearm.
+let twistCode=ts.transpileModule(await readFile(new URL("../src/sign/forearmTwist.ts",import.meta.url),"utf8"),
+  {compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2020}}).outputText;
+twistCode=twistCode.replace('"three"',JSON.stringify(new URL("../node_modules/three/build/three.module.js",import.meta.url).href));
+const {shareForearmTwist}=await import("data:text/javascript;base64,"+Buffer.from(twistCode).toString("base64"));
+{
+  const rig=new THREE.Object3D(),handBone=new THREE.Object3D();handBone.name="mixamorigRightHand";handBone.position.set(0,.27,0);
+  handBone.quaternion.setFromEuler(new THREE.Euler(.03,.15,.07));rig.add(handBone);
+  const times=Array.from({length:40},(_,i)=>i/30),Yx=new THREE.Vector3(0,1,0),X=new THREE.Vector3(1,0,0);
+  const fq=times.map((_,i)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(.3+i*.01,.06,.29)));
+  const hq=times.map((_,i)=>new THREE.Quaternion().setFromAxisAngle(Yx,THREE.MathUtils.degToRad(-170+i*9)).multiply(new THREE.Quaternion().setFromAxisAngle(X,.2)).multiply(handBone.quaternion));
+  const clip=new THREE.AnimationClip("twist",-1,[new THREE.QuaternionKeyframeTrack("mixamorigRightForeArm.quaternion",times,fq.flatMap(q=>q.toArray())),
+    new THREE.QuaternionKeyframeTrack("mixamorigRightHand.quaternion",times,hq.flatMap(q=>q.toArray()))]);
+  shareForearmTwist(clip,rig);
+  const [F,H]=clip.tracks;
+  for(let i=0;i<times.length;i++) {
+    const before=fq[i].clone().multiply(hq[i]),after=rotation(F,i).multiply(rotation(H,i));
+    assert.ok(before.angleTo(after)<1e-5,"hand moved at key "+i);
+    if(i) assert.ok(THREE.MathUtils.radToDeg(rotation(F,i-1).angleTo(rotation(F,i)))<10,"forearm flipped at key "+i);
+  }
+  assert.ok(THREE.MathUtils.radToDeg(fq[39].angleTo(rotation(F,39)))>30,"forearm took no part of the twist");
+}
 let actualBefore=0,actualAfter=0;
 const files=process.argv.slice(2);
 if(!files.length) files.push(new URL("../public/avatars/alex/ready-idle.glb",import.meta.url),new URL("../public/avatars/alex/prepared-thanks.glb",import.meta.url));
@@ -87,4 +110,4 @@ for(const file of files) {
 }
 assert.ok(actualAfter<actualBefore,"saved-motion jitter was not reduced");
 console.log("repaired tracker-flip keys:",flipKeys);
-console.log("PASS: source, timing, endpoints, held shapes, antipodal quaternions, gaps, STEP tracks, tracker flips and saved motions.");
+console.log("PASS: source, timing, endpoints, held shapes, antipodal quaternions, gaps, STEP tracks, tracker flips, forearm twist sharing and saved motions.");
