@@ -113,3 +113,6 @@ promo-video/.venv/
 promo-video/voice-samples/
 !promo-video/build/final3.html
 !promo-video/build/final-kz.html
+ml/wilor/src/
+ml/wilor/.venv/
+ml/wilor/data/

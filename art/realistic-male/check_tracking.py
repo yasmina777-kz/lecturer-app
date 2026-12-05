@@ -13,11 +13,11 @@ A clip that fails is marked "auto-doubtful": learners see the real video, and
 the review page lists it first for the consultant.
   python3 art/realistic-male/check_tracking.py   → frontend/public/avatars/alex/auto-check.json
 """
-import json, math
+import json, math, os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "ml/rsl/data/motion"
+DATA = Path(os.environ.get("MOTION_DIR", ROOT / "ml/rsl/data/motion"))
 CAT = ROOT / "frontend/public/avatars/alex/catalog.json"
 OUT = ROOT / "frontend/public/avatars/alex/auto-check.json"
 TIPS = [4, 8, 12, 16, 20]

@@ -54,5 +54,5 @@ for info in sorted(OUT.glob("*.json")):
                        revision=hashlib.sha256(glb.read_bytes()).hexdigest()[:12], method=meta.get("method", "retarget-v1"),
                        review="unreviewed", core=core(info.stem)))
 (OUT / "catalog.json").write_text(json.dumps(assets, ensure_ascii=False, separators=(",", ":")))
-solved = sum(a["method"] == "video-solve-v1" for a in assets)
+solved = sum(a["method"].startswith("video-solve") for a in assets)
 print(f"{len(assets)} clips ({solved} solved from video)")

@@ -646,7 +646,7 @@ for f in files:
     bpy.ops.export_scene.gltf(filepath=str(OUT / (f.stem + ".glb")), export_format="GLB", use_selection=True,
                               export_animations=True, export_frame_range=True, export_force_sampling=True, export_yup=True)
     (OUT / (f.stem + ".json")).write_text(json.dumps({"duration": (len(poses) - 1) / FPS, "label": cap["entry"]["label"],
-                                                      "source": cap["entry"]["video"], "method": "video-solve-v1",
+                                                      "source": cap["entry"]["video"], "method": os.environ.get("SOLVE_METHOD", "video-solve-v1"),
                                                       "poseCoverage": cap.get("poseCoverage"),
                                                       "review": "Solved from video landmarks; not teacher-validated."}, ensure_ascii=False))
     rig.animation_data.action = None
