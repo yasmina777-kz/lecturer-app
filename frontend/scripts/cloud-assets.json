@@ -1592,11 +1592,6 @@
       "size": 512534
     },
     {
-      "path": "frontend/public/research/rsl/words/forms.json",
-      "sha256": "1a728cad1983cf723cdfbe8c193c061b6097622559c5e7a3de1d0c05b5317b40",
-      "size": 131292
-    },
-    {
       "path": "frontend/public/research/rsl/words/license.pdf",
       "sha256": "14f4845e9c8d3de875cbac4139491da368ab1040a7f565e02894477279134d22",
       "size": 157632
