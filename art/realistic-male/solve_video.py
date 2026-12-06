@@ -237,13 +237,20 @@ def assign_hands(f):
     """Match detected hands to the pose wrists (15 left, 16 right) in the image."""
     res = {"Left": None, "Right": None}
     pose = f.get("pose")
+    sides = []
     for h in f["hands"]:
         if pose:
             wl, wr = np.array(pose[15][:2]), np.array(pose[16][:2])
             p = np.array(h["image"][0][:2])
-            side = "Left" if np.linalg.norm(p - wl) < np.linalg.norm(p - wr) else "Right"
+            sides.append("Left" if np.linalg.norm(p - wl) < np.linalg.norm(p - wr) else "Right")
         else:
-            side = "Right" if h["side"] == "Left" else "Left"
+            sides.append("Right" if h["side"] == "Left" else "Left")
+    # Crossed or touching hands: both land on one wrist. WiLoR (score present)
+    # tells left from right by the hand itself, so use its labels then.
+    hs = f["hands"]
+    if len(hs) == 2 and sides[0] == sides[1] and all(h.get("score") is not None for h in hs) and hs[0]["side"] != hs[1]["side"]:
+        sides = ["Right" if h["side"] == "Left" else "Left" for h in hs]
+    for h, side in zip(hs, sides):
         if res[side] is None:
             res[side] = h["world"]
     return res
@@ -460,6 +467,8 @@ def solve_fingers(q, s, hp):
     n_c = rot @ RN[s]
     a_c = rot @ (head[P + s + "HandIndex1"] - head[P + s + "HandPinky1"])
     spreads, flexes = {}, {}
+    if hp is not None and abs(frame(hp[9] - hp[0], hp[5] - hp[17]).determinant()) < 1e-6:
+        hp = None  # degenerate tracked palm in this frame: relaxed fingers
     if hp is not None:
         B = frame(hp[9] - hp[0], hp[5] - hp[17])
         x, y = B.col[0], B.col[1]
@@ -636,6 +645,8 @@ for f in files:
         poses = solve_clip(cap)
     except Exception as e:
         print("SKIP", f.stem, e, flush=True)
+        if os.environ.get("TRACE"):
+            import traceback; traceback.print_exc()
         continue
     action = bake(f.stem, poses)
     if os.environ.get("KEEP_BLEND"):

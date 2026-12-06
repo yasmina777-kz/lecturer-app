@@ -40,10 +40,13 @@ def check(cap, core):
         wl, wr = f["pose"][15], f["pose"][16]
         got = {"Left": None, "Right": None}
         clash = False
-        for h in f.get("hands", []):
-            p = h["image"][0]
-            dl, dr = dist(p, wl), dist(p, wr)
-            side = "Left" if dl < dr else "Right"
+        hs = f.get("hands", [])
+        near = [(dist(h["image"][0], wl), dist(h["image"][0], wr)) for h in hs]
+        sides = ["Left" if dl < dr else "Right" for dl, dr in near]
+        # Crossed hands: WiLoR labels (score present) decide, as in solve_video.
+        if len(hs) == 2 and sides[0] == sides[1] and all(h.get("score") is not None for h in hs) and hs[0]["side"] != hs[1]["side"]:
+            sides = ["Right" if h["side"] == "Left" else "Left" for h in hs]
+        for h, side, (dl, dr) in zip(hs, sides, near):
             if got[side] is not None or min(dl, dr) > 0.12:
                 clash = True
             if got[side] is None:
