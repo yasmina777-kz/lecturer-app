@@ -233,7 +233,7 @@ def resample(a, t_src, t_dst):
     return out
 
 
-def assign_hands(f):
+def assign_hands(f, key="world"):
     """Match detected hands to the pose wrists (15 left, 16 right) in the image."""
     res = {"Left": None, "Right": None}
     pose = f.get("pose")
@@ -252,7 +252,7 @@ def assign_hands(f):
         sides = ["Right" if h["side"] == "Left" else "Left" for h in hs]
     for h, side in zip(hs, sides):
         if res[side] is None:
-            res[side] = h["world"]
+            res[side] = h[key]
     return res
 
 
@@ -267,6 +267,134 @@ def mean_quat(qs):
     return m
 
 
+# --- hand contact -------------------------------------------------------------------------
+# Signs where one hand touches the other (ИМЯ: two fingers tap the thumb) must
+# touch on Alex too. Bone directions alone leave a gap, since Alex's arms and
+# shoulders are not the signer's; so where the video shows a fingertip on the
+# other hand, the touching arm is bent (CCD on upper arm and forearm) until the
+# same fingertip reaches the same point of Alex's other hand.
+TIPS = [4, 8, 12, 16, 20]
+MIN_TOUCH = int(0.15 * FPS)
+MAX_PULL = 0.18  # m: a bigger gap on Alex is not the same touch
+children = {n: [] for n in order}
+for _n in order:
+    if parent[_n]:
+        children[parent[_n]].append(_n)
+
+
+def subtree(n):
+    out, stack = [], [n]
+    while stack:
+        m = stack.pop()
+        out.append(m)
+        stack.extend(children[m])
+    return out
+
+
+def fk(q):
+    pos = {}
+    for n in order:
+        p = parent[n]
+        pos[n] = head[n].copy() if p is None else pos[p] + (q[p] @ restq[p].inverted()) @ (head[n] - head[p])
+    return pos
+
+
+_tip3 = {}
+for _s in ("Left", "Right"):
+    for _f in ("Thumb", "Index", "Middle", "Ring", "Pinky"):
+        _b = P + _s + "Hand" + _f + "3"
+        _tip3[_b] = rest[_b] @ Vector((0, bones[_b].length, 0))
+
+
+def keypoint(q, pos, side, k):
+    if k == 0:
+        return pos[P + side + "Hand"]
+    f = ("Thumb", "Index", "Middle", "Ring", "Pinky")[(k - 1) // 4]
+    j = (k - 1) % 4
+    if j < 3:
+        return pos[P + side + "Hand" + f + str(j + 1)]
+    b = P + side + "Hand" + f + "3"
+    return pos[b] + (q[b] @ restq[b].inverted()) @ (_tip3[b] - head[b])
+
+
+def contacts(himg, aspect, T):
+    """Per output frame: (touching side, its tip, other side, point, weight)."""
+    res = [None] * T
+    w = np.zeros(T)
+    for i in range(T):
+        hl, pl = himg["Left"]
+        hr, pr = himg["Right"]
+        if hl is None or hr is None or not (pl[i] and pr[i]):
+            continue
+        pts = {"Left": np.array(hl[i])[:, :2] * [aspect, 1], "Right": np.array(hr[i])[:, :2] * [aspect, 1]}
+        best = None
+        for a, b in (("Left", "Right"), ("Right", "Left")):
+            size = np.linalg.norm(pts[b][9] - pts[b][0])
+            if size < 1e-4:
+                continue
+            for ka in TIPS:
+                d = np.linalg.norm(pts[b] - pts[a][ka], axis=1) / size
+                kb = int(d.argmin())
+                if best is None or d[kb] < best[0]:
+                    best = (float(d[kb]), a, ka, b, kb)
+        if best:
+            x = max(0.0, min(1.0, (0.6 - best[0]) / 0.35))  # full at <= 0.25 hand size
+            w[i] = x * x * (3 - 2 * x)
+            res[i] = best[1:]
+    # A touch lasts: a hand passing in front of the other for a frame or two
+    # (one-handed letters) is not one.
+    on = w > 0.5
+    i = 0
+    while i < T:
+        if on[i]:
+            j = i
+            while j < T and on[j]:
+                j += 1
+            if j - i < MIN_TOUCH:
+                w[i:j] = 0
+            i = j
+        else:
+            i += 1
+    on = w > 0.5
+    for i in range(T):
+        if w[i] > 0 and not on[max(0, i - MIN_TOUCH):i + MIN_TOUCH + 1].any():
+            w[i] = 0
+    # no flicker: a short gap inside a touch is a touch
+    k = np.exp(-0.5 * (np.arange(-3, 4) / 1.2) ** 2)
+    ws = np.convolve(np.pad(w, 3, mode="edge"), k / k.sum(), mode="valid")
+    ws = np.maximum(ws, w * 0.85)
+    for i in range(T):
+        if res[i] is None:
+            # carry the nearest touch target into the smoothed ramp
+            near = [j for j in (i - 1, i + 1, i - 2, i + 2, i - 3, i + 3) if 0 <= j < T and res[j] is not None]
+            res[i] = res[near[0]] if near and ws[i] > 0.05 else None
+    return [(r + (float(ws[i]),)) if r and ws[i] > 0.05 else None for i, r in enumerate(res)]
+
+
+def apply_contact(q, c):
+    a, ka, b, kb, w = c
+    chain = [P + a + "ForeArm", P + a + "Arm"]
+    pos = fk(q)
+    if (keypoint(q, pos, b, kb) - keypoint(q, pos, a, ka)).length > MAX_PULL:
+        return
+    for _ in range(5):
+        pos = fk(q)
+        tip = keypoint(q, pos, a, ka)
+        goal = tip + (keypoint(q, pos, b, kb) - tip) * w
+        if (goal - tip).length < 0.004:
+            break
+        for bone in chain:
+            pos = fk(q)
+            tip = keypoint(q, pos, a, ka)
+            u, v = tip - pos[bone], goal - pos[bone]
+            if u.length < 1e-4 or v.length < 1e-4:
+                continue
+            R = u.rotation_difference(v)
+            R = limit(R, Quaternion(), 20)
+            for n in subtree(bone):
+                q[n] = R @ q[n]
+
+
 # --- solver -----------------------------------------------------------------------------
 def solve_clip(cap):
     frames = [f for f in cap["frames"] if f.get("world")]
@@ -277,9 +405,11 @@ def solve_clip(cap):
     img, _ = fill_smooth(series(frames, lambda f: f.get("pose"), 33), max_gap=10**6, sigma=1.0)
     aspect = float(cap.get("aspect") or 1.0)
     hands = {}
+    himg = {}
     for s in ("Left", "Right"):
         a, present = fill_smooth(series(frames, lambda f, s=s: assign_hands(f)[s], 21), max_gap=6, sigma=1.0)
         hands[s] = (a, present)
+        himg[s] = fill_smooth(series(frames, lambda f, s=s: assign_hands(f, "image")[s], 21), max_gap=6, sigma=1.0)
     dur = float(t_src[-1] - t_src[0])
     t_dst = t_src[0] + np.arange(0, dur + 1e-6, 1 / FPS)
     pose = resample(pose, t_src, t_dst)
@@ -288,7 +418,11 @@ def solve_clip(cap):
         a, present = hands[s]
         idx = np.clip(np.searchsorted(t_src, t_dst), 0, len(t_src) - 1)
         hands[s] = (resample(a, t_src, t_dst) if not np.isnan(a).all() else None, present[idx])
+        a, present = himg[s]
+        himg[s] = (resample(a, t_src, t_dst) if not np.isnan(a).all() else None, present[idx])
     T = len(t_dst)
+    one_hand = str(cap.get("entry", {}).get("id", "")).startswith("letter") or cap.get("entry", {}).get("category") == "Алфавит"
+    touch = contacts(himg, float(cap.get("aspect") or 1.0), T) if not (os.environ.get("NO_CONTACT") or one_hand) else [None] * T
 
     # Signer's neutral torso / head orientation (removes camera angle and posture).
     def torso(i):
@@ -427,6 +561,8 @@ def solve_clip(cap):
         for s in ("Left", "Right"):
             hp = q.pop("_hand_" + s, None)
             solve_fingers(q, s, hp)
+        if touch[i]:
+            apply_contact(q, touch[i])
         # A hand resting low (on the lap of a seated signer, on a table) is not
         # part of the sign: the standing avatar lets that arm hang relaxed.
         sh_y = (img[i, 11, 1] + img[i, 12, 1]) / 2
