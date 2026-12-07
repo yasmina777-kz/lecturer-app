@@ -321,6 +321,7 @@ def contacts(himg, aspect, T):
     """Per output frame: (touching side, its tip, other side, point, weight)."""
     res = [None] * T
     w = np.zeros(T)
+    dist = np.full(T, np.inf)
     for i in range(T):
         hl, pl = himg["Left"]
         hr, pr = himg["Right"]
@@ -341,6 +342,7 @@ def contacts(himg, aspect, T):
             x = max(0.0, min(1.0, (0.6 - best[0]) / 0.35))  # full at <= 0.25 hand size
             w[i] = x * x * (3 - 2 * x)
             res[i] = best[1:]
+            dist[i] = best[0]
     # A touch lasts: a hand passing in front of the other for a frame or two
     # (one-handed letters) is not one.
     on = w > 0.5
@@ -368,20 +370,17 @@ def contacts(himg, aspect, T):
             # carry the nearest touch target into the smoothed ramp
             near = [j for j in (i - 1, i + 1, i - 2, i + 2, i - 3, i + 3) if 0 <= j < T and res[j] is not None]
             res[i] = res[near[0]] if near and ws[i] > 0.05 else None
-    return [(r + (float(ws[i]),)) if r and ws[i] > 0.05 else None for i, r in enumerate(res)]
+    return [(r + (float(ws[i]), float(dist[i]))) if r and ws[i] > 0.05 else None for i, r in enumerate(res)]
 
 
-def apply_contact(q, c):
-    a, ka, b, kb, w = c
+def reach_to(q, a, ka, goal_of):
+    """Bend side a's arm until fingertip ka is at goal_of(tip) (CCD)."""
     chain = [P + a + "ForeArm", P + a + "Arm"]
     pos = fk(q)
-    if (keypoint(q, pos, b, kb) - keypoint(q, pos, a, ka)).length > MAX_PULL:
-        return
+    goal = goal_of(keypoint(q, pos, a, ka))
     for _ in range(5):
         pos = fk(q)
-        tip = keypoint(q, pos, a, ka)
-        goal = tip + (keypoint(q, pos, b, kb) - tip) * w
-        if (goal - tip).length < 0.004:
+        if (goal - keypoint(q, pos, a, ka)).length < 0.004:
             break
         for bone in chain:
             pos = fk(q)
@@ -389,10 +388,40 @@ def apply_contact(q, c):
             u, v = tip - pos[bone], goal - pos[bone]
             if u.length < 1e-4 or v.length < 1e-4:
                 continue
-            R = u.rotation_difference(v)
-            R = limit(R, Quaternion(), 20)
+            R = limit(u.rotation_difference(v), Quaternion(), 20)
             for n in subtree(bone):
                 q[n] = R @ q[n]
+
+
+def apply_contacts(out, touch):
+    """One shift per touch: the two hands move toward each other by the gap
+    Alex has at the closest moment of the touch, ramped in and out. Movement within the touch
+    (taps, rubbing) stays as in the video instead of being glued in place."""
+    i, T = 0, len(out)
+    while i < T:
+        if touch[i] is None:
+            i += 1
+            continue
+        j = i
+        while j < T and touch[j] is not None:
+            j += 1
+        m = min(range(i, j), key=lambda k: touch[k][5])
+        a, ka, b, kb = touch[m][:4]
+        pos = fk(out[m])
+        gap = keypoint(out[m], pos, b, kb) - keypoint(out[m], pos, a, ka)
+        if gap.length <= MAX_PULL:
+            for k in range(i, j):
+                w = touch[k][4]
+                # both hands meet halfway
+                reach_to(out[k], a, ka, lambda tip, w=w: tip + gap * (0.5 * w))
+                reach_to(out[k], b, kb, lambda pt, w=w: pt - gap * (0.5 * w))
+        if os.environ.get("DEBUG_CONTACT"):
+            ds = []
+            for k in range(i, j):
+                p_ = fk(out[k])
+                ds.append(round((keypoint(out[k], p_, b, kb) - keypoint(out[k], p_, a, ka)).length * 100, 1))
+            print("CONTACT", a, ka, b, kb, "gap cm", round(gap.length * 100, 1), "after", ds, flush=True)
+        i = j
 
 
 # --- solver -----------------------------------------------------------------------------
@@ -561,8 +590,6 @@ def solve_clip(cap):
         for s in ("Left", "Right"):
             hp = q.pop("_hand_" + s, None)
             solve_fingers(q, s, hp)
-        if touch[i]:
-            apply_contact(q, touch[i])
         # A hand resting low (on the lap of a seated signer, on a table) is not
         # part of the sign: the standing avatar lets that arm hang relaxed.
         sh_y = (img[i, 11, 1] + img[i, 12, 1]) / 2
@@ -581,6 +608,7 @@ def solve_clip(cap):
                     b = relax[n] if relax[n].dot(a) >= 0 else -relax[n]
                     q[n] = a.slerp(b, w)
         out.append(q)
+    apply_contacts(out, touch)
     # The sign itself plays in full, frame for frame as on the video; the move
     # from and back to the shared relaxed pose is added OUTSIDE it.
     def blend(a, b, w):
