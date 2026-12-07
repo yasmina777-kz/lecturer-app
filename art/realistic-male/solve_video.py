@@ -226,11 +226,29 @@ def fill_smooth(a, max_gap=6, sigma=1.0):
 
 
 def resample(a, t_src, t_dst):
-    out = np.empty((len(t_dst),) + a.shape[1:])
-    for j in range(a.shape[1]):
-        for k in range(3):
-            out[:, j, k] = np.interp(t_dst, t_src, a[:, j, k])
-    return out
+    """Smooth (cubic Hermite, Catmull-Rom tangents) resampling to the output
+    rate. The captures sample the video unevenly (two frames, skip one, ...);
+    straight segments between them made the speed pulse at that rhythm, which
+    reads as stutter."""
+    t = np.asarray(t_src, float)
+    n = len(t)
+    if n < 3:
+        out = np.empty((len(t_dst),) + a.shape[1:])
+        for j in range(a.shape[1]):
+            for k in range(a.shape[2]):
+                out[:, j, k] = np.interp(t_dst, t, a[:, j, k])
+        return out
+    m = np.empty_like(a)
+    m[1:-1] = (a[2:] - a[:-2]) / (t[2:] - t[:-2])[:, None, None]
+    m[0] = (a[1] - a[0]) / (t[1] - t[0])
+    m[-1] = (a[-1] - a[-2]) / (t[-1] - t[-2])
+    m = np.nan_to_num(m, nan=0.0)  # next to a tracking gap: flat tangent, gap stays a gap
+    td = np.clip(np.asarray(t_dst, float), t[0], t[-1])
+    i = np.clip(np.searchsorted(t, td, side="right") - 1, 0, n - 2)
+    h = (t[i + 1] - t[i])[:, None, None]
+    u = ((td - t[i])[:, None, None]) / h
+    h00, h10, h01, h11 = 2 * u**3 - 3 * u**2 + 1, u**3 - 2 * u**2 + u, -2 * u**3 + 3 * u**2, u**3 - u**2
+    return h00 * a[i] + h10 * h * m[i] + h01 * a[i + 1] + h11 * h * m[i + 1]
 
 
 def assign_hands(f, key="world"):
@@ -275,6 +293,7 @@ def mean_quat(qs):
 # same fingertip reaches the same point of Alex's other hand.
 TIPS = [4, 8, 12, 16, 20]
 MIN_TOUCH = int(0.15 * FPS)
+RAMP = int(0.2 * FPS)  # frames to ease a touch in and out
 MAX_PULL = 0.18  # m: a bigger gap on Alex is not the same touch
 children = {n: [] for n in order}
 for _n in order:
@@ -410,14 +429,30 @@ def apply_contacts(out, touch):
         pos = fk(out[m])
         gap = keypoint(out[m], pos, b, kb) - keypoint(out[m], pos, a, ka)
         if gap.length <= MAX_PULL:
-            for k in range(i, j):
-                w = touch[k][4]
+            # weights: the touch, eased in and out over RAMP frames, smoothed
+            lo, hi = max(0, i - RAMP), min(T, j + RAMP)
+            wts = np.zeros(hi - lo)
+            for k in range(lo, hi):
+                if k < i:
+                    x = (k - (i - RAMP)) / RAMP
+                    wts[k - lo] = touch[i][4] * x * x * (3 - 2 * x)
+                elif k >= j:
+                    x = ((j - 1 + RAMP) - k) / RAMP
+                    wts[k - lo] = touch[j - 1][4] * x * x * (3 - 2 * x)
+                else:
+                    wts[k - lo] = touch[k][4]
+            g = np.exp(-0.5 * (np.arange(-4, 5) / 1.6) ** 2)
+            wts = np.convolve(np.pad(wts, 4, mode="edge"), g / g.sum(), mode="valid")
+            for k in range(lo, hi):
+                w = float(wts[k - lo])
+                if w < 0.01:
+                    continue
                 # both hands meet halfway
                 reach_to(out[k], a, ka, lambda tip, w=w: tip + gap * (0.5 * w))
                 reach_to(out[k], b, kb, lambda pt, w=w: pt - gap * (0.5 * w))
         if os.environ.get("DEBUG_CONTACT"):
             ds = []
-            for k in range(i, j):
+            for k in range(max(0, i - RAMP), min(T, j + RAMP)):
                 p_ = fk(out[k])
                 ds.append(round((keypoint(out[k], p_, b, kb) - keypoint(out[k], p_, a, ka)).length * 100, 1))
             print("CONTACT", a, ka, b, kb, "gap cm", round(gap.length * 100, 1), "after", ds, flush=True)
@@ -487,6 +522,19 @@ def solve_clip(cap):
     head_c = Vector((NOSE_AV.x, NOSE_AV.y + 0.1, NOSE_AV.z + 0.02))  # avatar skull centre
     nose_av = NOSE_AV
     reach = {s_: ((head[P + s_ + "ForeArm"] - head[P + s_ + "Arm"]).length, (head[P + s_ + "Hand"] - head[P + s_ + "ForeArm"]).length) for s_ in ("Left", "Right")}
+    # How much each arm hangs relaxed (low hand), smoothed in time so the arm
+    # eases between hanging and signing instead of switching in a frame.
+    low_w = {}
+    for s_, jw_ in (("Left", 15), ("Right", 16)):
+        ws_ = np.zeros(T)
+        for i in range(T):
+            sh_y = (img[i, 11, 1] + img[i, 12, 1]) / 2
+            hip_y = (img[i, 23, 1] + img[i, 24, 1]) / 2
+            down = (img[i, jw_, 1] - sh_y) / max(hip_y - sh_y, 0.05)
+            x = max(0.0, min(1.0, (down - 0.45) / 0.2))
+            ws_[i] = x * x * (3 - 2 * x)
+        g_ = np.exp(-0.5 * (np.arange(-6, 7) / 2.5) ** 2)
+        low_w[s_] = np.convolve(np.pad(ws_, 6, mode="edge"), g_ / g_.sum(), mode="valid")
     for i in range(T):
         inv = T0.inverted()
         g = lambda j: inv @ cv(pose[i, j])
@@ -592,14 +640,9 @@ def solve_clip(cap):
             solve_fingers(q, s, hp)
         # A hand resting low (on the lap of a seated signer, on a table) is not
         # part of the sign: the standing avatar lets that arm hang relaxed.
-        sh_y = (img[i, 11, 1] + img[i, 12, 1]) / 2
-        hip_y = (img[i, 23, 1] + img[i, 24, 1]) / 2
-        span_y = max(hip_y - sh_y, 0.05)
         for s, jw in (("Left", 15), ("Right", 16)):
-            down = (img[i, jw, 1] - sh_y) / span_y
-            w = max(0.0, min(1.0, (down - 0.45) / 0.2))
-            w = w * w * (3 - 2 * w)
-            if w <= 0:
+            w = low_w[s][i]
+            if w <= 0.01:
                 continue
             for n in order:
                 short = n.removeprefix(P)

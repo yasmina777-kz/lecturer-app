@@ -1,1 +1,1 @@
-{"duration": 2.5, "label": "жёсткий", "source": "/research/rsl/words/a489134b-a438-413d-a2e3-4994fd1b58f7.mp4", "method": "video-solve-v3-contact", "poseCoverage": 1.0, "review": "Solved from video landmarks; not teacher-validated."}
+{"duration": 2.5, "label": "жёсткий", "source": "/research/rsl/words/a489134b-a438-413d-a2e3-4994fd1b58f7.mp4", "method": "video-solve-v4-smooth", "poseCoverage": 1.0, "review": "Solved from video landmarks; not teacher-validated."}
