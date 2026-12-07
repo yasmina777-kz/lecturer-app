@@ -61,6 +61,12 @@ export function SignSequencePlayer({ only, ...props }: PlayerProps) {
       ) : (
         <HumanSequencePlayer plan={props.plan} autoPlay={props.autoPlay} onLetterChange={props.onLetterChange} />
       )}
+      {showAvatar && forAvatar!.doubtful.length > 0 && (
+        <p className="player-mode-note">
+          {at("Эти жесты аватар может показывать неточно, сверьтесь с видео: ", "The avatar may show these signs inexactly — check the video: ", "Бұл ымдарды аватар дәл көрсетпеуі мүмкін, бейнемен салыстырыңыз: ")}
+          {forAvatar!.doubtful.join(", ")}
+        </p>
+      )}
       {mode === "avatar" && !avatarReady && lib && props.plan.steps.length > 0 && (
         <p className="player-mode-note">
           {at("Для этих слов аватара пока нет — показано видео.", "No avatar motion for these signs yet — showing video.", "Бұл сөздерге аватар әлі жоқ — бейне көрсетілді.")}

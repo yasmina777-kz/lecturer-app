@@ -5,7 +5,7 @@ import type { MotionPlan } from "./motion";
  * saved motion. Clips are the shared library retargeted to his own rig
  * (art/realistic-male/retarget.py). */
 export const AVATAR_MODEL = "/avatars/alex/alex.glb";
-export type AvatarEntry = { id: string; label?: string; url: string; originalUrl: string; revision: string; duration: number; core?: [number, number] | null; review?: string };
+export type AvatarEntry = { id: string; label?: string; url: string; originalUrl: string; revision: string; duration: number; core?: [number, number] | null; review?: string; doubtful?: boolean };
 type Entry = AvatarEntry;
 /** Signer verdicts from the avatar review page (/avatar-review), published as
  * /avatars/alex/review.json. A clip marked "wrong" is never shown to learners
@@ -54,9 +54,13 @@ export function loadAvatarLibrary(includeWrong = false) {
     .then(([list, review, auto]) => {
       const map = new Map<string, Entry>();
       for (const e of list) {
-        if (!avatarTrusted(e.id, review, auto)) continue;
-        map.set(e.id, e);
-        if (e.originalUrl) map.set(e.originalUrl, e);
+        // A consultant's "wrong" is never shown. A clip the auto check doubts
+        // is still played when the learner chose the avatar (it is an opt-in
+        // preview), flagged so the player can say it may be inexact.
+        if (skip && review.verdicts[e.id]?.verdict === "wrong") continue;
+        const entry = skip && !avatarTrusted(e.id, review, auto) ? { ...e, doubtful: true } : e;
+        map.set(e.id, entry);
+        if (e.originalUrl) map.set(e.originalUrl, entry);
       }
       return map;
     });
@@ -87,9 +91,10 @@ export function useAvatarLibrary(includeWrong = false) {
 
 /** The same plan with every step pointing at the avatar's clip; words
  * without a saved motion are listed in `missing`. */
-export function avatarPlan(plan: MotionPlan, lib: Map<string, Entry>): MotionPlan {
+export function avatarPlan(plan: MotionPlan, lib: Map<string, Entry>): MotionPlan & { doubtful: string[] } {
   const steps: MotionPlan["steps"] = [];
   const missing = [...plan.missing];
+  const doubtful: string[] = [];
   for (const s of plan.steps) {
     // By sign id first (covers words that only had a video), then by clip URL.
     const e = lib.get(s.id) ?? (s.url ? lib.get(s.url.split("?")[0]) : undefined);
@@ -98,6 +103,7 @@ export function avatarPlan(plan: MotionPlan, lib: Map<string, Entry>): MotionPla
       // clips start and end in the same relaxed pose, so they join directly.
       const { transitionPose: _t, sequence: _s, ...rest } = s as typeof s & { sequence?: unknown };
       steps.push({ ...rest, url: e.url, revision: e.revision, duration: e.duration, leadIn: 0, leadOut: 0 });
+      if (e.doubtful && !doubtful.includes(s.text)) doubtful.push(s.text);
     }
     else missing.push(s.text);
   }
@@ -118,7 +124,7 @@ export function avatarPlan(plan: MotionPlan, lib: Map<string, Entry>): MotionPla
       s.joinGap = letterRun && isLetter(i + 1) ? 0.18 : 0.3;
     }
   });
-  return { ...plan, steps, missing };
+  return { ...plan, steps, missing, doubtful };
 }
 
 // v2: the real signer video is the default everywhere. Every avatar clip is an

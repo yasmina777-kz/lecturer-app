@@ -714,9 +714,14 @@
 }
 :root .product-ui[data-product-ui][data-product-theme] .text-sign-page .tts-examples button:hover { border-color: #4f6bed; color: #4f6bed; transform: translateY(-1px); }
 :root .product-ui[data-product-ui][data-product-theme] .text-sign-page .tts-toggle {
-  display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: .88rem; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: .88rem; font-weight: 600; cursor: pointer; position: relative;
 }
 .text-sign-page .tts-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+/* The hidden checkbox must not take the theme's full-width input size: it
+   stuck out past the page and made the translator scroll sideways. */
+:root .product-ui[data-product-ui][data-product-theme] .text-sign-page .tts-toggle input {
+  left: 0; top: 0; width: 1px; height: 1px; min-width: 0; margin: 0; padding: 0; border: 0;
+}
 .text-sign-page .tts-switch {
   position: relative; width: 36px; height: 20px; border-radius: 99px; background: var(--p-line, #d0d5dd); transition: background 200ms;
 }
