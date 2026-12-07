@@ -459,8 +459,102 @@ def apply_contacts(out, touch):
         i = j
 
 
+# --- letter handshapes -----------------------------------------------------------------
+# Fingerspelled letters hold one handshape. The consensus shape of many signers
+# (ml/wilor/letter_shapes.py) replaces the single video's noisy fingers; the
+# tracked palm keeps its place, orientation and size.
+_shapes_file = Path(__file__).resolve().parent / "letter-shapes.json"
+LETTER_SHAPES = json.loads(_shapes_file.read_text()) if _shapes_file.exists() else {}
+
+
+def _palm_frame_np(j):
+    y = j[9] - j[0]
+    y = y / max(np.linalg.norm(y), 1e-9)
+    a = j[5] - j[17]
+    x = a - y * a.dot(y)
+    x = x / max(np.linalg.norm(x), 1e-9)
+    return np.stack([x, y, np.cross(x, y)], 1)
+
+
+def letter_shape(hands, img, label):
+    shape = LETTER_SHAPES.get(label)
+    if not shape or os.environ.get("NO_LETTER_SHAPE"):
+        return
+    local = np.array(shape["points"], float)
+    # the signing hand: the one held higher in the picture
+    side = min(("Left", "Right"), key=lambda s: float(np.mean(img[:, 15 if s == "Left" else 16, 1])))
+    h, present = hands[side]
+    if h is None:
+        return
+    loc = local.copy()
+    if side == "Left":
+        loc[:, 2] *= -1  # left hand: mirror image of the right-hand shape
+    for i in range(len(h)):
+        j = h[i]
+        if not present[i] or np.isnan(j).any():
+            continue
+        size = np.linalg.norm(j[9] - j[0])
+        h[i] = j[0] + (loc * size) @ _palm_frame_np(j).T
+
+
+# --- fingerspelling: one hand, one place ------------------------------------------------
+# The alphabet clips come from many signers: half sign with the left hand, and
+# every one holds it at another height. Spelled one after another, Alex's hand
+# switched sides and jumped around. A letter is therefore mirrored to the right
+# hand when needed, and its wrist is moved to one fingerspelling spot by the
+# shoulder; only the clip's own motion around that spot (Й, Щ, Ц...) is kept.
+_POSE_PAIRS = [(1, 4), (2, 5), (3, 6), (7, 8), (9, 10), (11, 12), (13, 14), (15, 16), (17, 18), (19, 20),
+               (21, 22), (23, 24), (25, 26), (27, 28), (29, 30), (31, 32)]
+SPELL_SPOT = (-0.45, 0.03)  # right wrist from the shoulders' middle, in shoulder widths (x right, y down in the picture)
+
+
+def _mirror_pose(pts, image):
+    out = [list(p) for p in pts]
+    for p in out:
+        p[0] = (1 - p[0]) if image else -p[0]
+    for a, b in _POSE_PAIRS:
+        out[a], out[b] = out[b], out[a]
+    return out
+
+
+def normalize_letter(frames):
+    fr = [f for f in frames if f.get("pose")]
+    if not fr:
+        return
+    left = np.mean([f["pose"][15][1] for f in fr]) < np.mean([f["pose"][16][1] for f in fr])
+    if left:
+        for f in frames:
+            if f.get("pose"):
+                f["pose"] = _mirror_pose(f["pose"], True)
+            if f.get("world"):
+                f["world"] = _mirror_pose(f["world"], False)
+            for h in f.get("hands", []):
+                h["image"] = [[1 - x, y, z] for x, y, z in h["image"]]
+                h["world"] = [[-x, y, z] for x, y, z in h["world"]]
+                h["side"] = "Right" if h["side"] == "Left" else "Left"
+    rel = lambda f, key: (np.array(f[key][16][:2]) - (np.array(f[key][11][:2]) + np.array(f[key][12][:2])) / 2) / max(abs(f[key][11][0] - f[key][12][0]), 1e-3)
+    med_img = np.median([rel(f, "pose") for f in fr], 0)
+    for f in fr:
+        sw = abs(f["pose"][11][0] - f["pose"][12][0])
+        d = (np.array(SPELL_SPOT) - med_img) * sw
+        wr = np.array(f["pose"][16][:2])
+        # the signing hand: the detection nearest the right wrist (before the move)
+        if f.get("hands"):
+            h = min(f["hands"], key=lambda h: np.hypot(*(np.array(h["image"][0][:2]) - wr)))
+            h["image"] = [[x + d[0], y + d[1], z] for x, y, z in h["image"]]
+        for k in (14, 16, 18, 20, 22):
+            f["pose"][k] = [f["pose"][k][0] + d[0], f["pose"][k][1] + d[1]] + list(f["pose"][k][2:])
+        if f.get("world"):
+            sww = abs(f["world"][11][0] - f["world"][12][0])
+            dw = d / max(sw, 1e-3) * sww
+            for k in (14, 16, 18, 20, 22):
+                f["world"][k] = [f["world"][k][0] + dw[0], f["world"][k][1] + dw[1]] + list(f["world"][k][2:])
+
+
 # --- solver -----------------------------------------------------------------------------
 def solve_clip(cap):
+    if str(cap.get("entry", {}).get("id", "")).startswith("letter") or cap.get("entry", {}).get("category") == "Алфавит":
+        normalize_letter(cap["frames"])
     frames = [f for f in cap["frames"] if f.get("world")]
     if len(frames) < 4:
         raise ValueError("too few pose frames")
@@ -487,6 +581,8 @@ def solve_clip(cap):
     T = len(t_dst)
     one_hand = str(cap.get("entry", {}).get("id", "")).startswith("letter") or cap.get("entry", {}).get("category") == "Алфавит"
     touch = contacts(himg, float(cap.get("aspect") or 1.0), T) if not (os.environ.get("NO_CONTACT") or one_hand) else [None] * T
+    if one_hand:
+        letter_shape(hands, img, cap.get("entry", {}).get("label", ""))
 
     # Signer's neutral torso / head orientation (removes camera angle and posture).
     def torso(i):

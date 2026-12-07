@@ -115,22 +115,27 @@ def capture(cid):
     print("WILOR", cid, src["entry"]["label"], f"hands {found}/{2 * n}", f"{time.time() - start:.0f}s", flush=True)
 
 
-args = sys.argv[1:]
-ids = sorted(p.stem for p in SRC.glob("word-*.json")) + sorted(p.stem for p in SRC.glob("letter-*.json"))
-if args and args != ["all"]:
-    labels = {}
-    for p in SRC.glob("*.json"):
-        if p.stem.startswith(("word-", "letter-")):
-            labels.setdefault(json.loads(p.read_text())["entry"]["label"], p.stem)
-    ids = [a if a in ids else labels[a] for a in args]
-if os.environ.get("BATCH"):  # BATCH=i/n splits the work between processes
-    k, nb = map(int, os.environ["BATCH"].split("/"))
-    ids = ids[k::nb]
-for cid in ids:
-    if (OUT / f"{cid}.json").exists() and not os.environ.get("FORCE"):
-        continue
-    try:
-        capture(cid)
-    except Exception as e:  # keep going; the old capture stays in use for this clip
-        print("SKIP", cid, e, flush=True)
-print("WILOR_DONE", flush=True)
+def main():
+    args = sys.argv[1:]
+    ids = sorted(p.stem for p in SRC.glob("word-*.json")) + sorted(p.stem for p in SRC.glob("letter-*.json"))
+    if args and args != ["all"]:
+        labels = {}
+        for p in SRC.glob("*.json"):
+            if p.stem.startswith(("word-", "letter-")):
+                labels.setdefault(json.loads(p.read_text())["entry"]["label"], p.stem)
+        ids = [a if a in ids else labels[a] for a in args]
+    if os.environ.get("BATCH"):  # BATCH=i/n splits the work between processes
+        k, nb = map(int, os.environ["BATCH"].split("/"))
+        ids = ids[k::nb]
+    for cid in ids:
+        if (OUT / f"{cid}.json").exists() and not os.environ.get("FORCE"):
+            continue
+        try:
+            capture(cid)
+        except Exception as e:  # keep going; the old capture stays in use for this clip
+            print("SKIP", cid, e, flush=True)
+    print("WILOR_DONE", flush=True)
+
+
+if __name__ == "__main__":
+    main()
