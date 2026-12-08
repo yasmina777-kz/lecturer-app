@@ -181,8 +181,14 @@ function AvatarSequencePlayer({
     singleLetter,
     letterEnd,
   ]);
+  // The next sign's caption waits until the hands are halfway into it: during
+  // the blend after a step the avatar still shows that step.
   const current =
-    timeline.find((s) => time < s.end) ?? timeline[timeline.length - 1];
+    timeline.find((s) => time < s.end + (s.gapAfter ?? 0) / 2) ?? timeline[timeline.length - 1];
+  // A fingerspelled word's first step carries the whole word as its text;
+  // the chip and the caption show the letter being signed.
+  const stepLabel = (s: { id: string; text: string; label?: string }) =>
+    s.id.startsWith("letter-") && s.label ? s.label : s.text;
   const chartLetter =
     current?.id.startsWith("letter-") && alphabetIllustration(current.label)
       ? current.label
@@ -299,7 +305,7 @@ function AvatarSequencePlayer({
                         "Ready to demonstrate",
                         "Көрсетуге дайын",
                       )
-                    : current?.text}
+                    : current && stepLabel(current)}
                 </span>
                 <button
                   className="sign-zoom"
@@ -512,7 +518,7 @@ function AvatarSequencePlayer({
                   }}
                 >
                   <span>{i + 1}</span>
-                  {s.text}
+                  {stepLabel(s)}
                 </button>
               ))}
             </div>
