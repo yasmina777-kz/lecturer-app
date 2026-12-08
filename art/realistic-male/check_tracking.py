@@ -28,6 +28,10 @@ def dist(a, b):
 
 
 def check(cap, core):
+    # Fingerspelled letters are built from the alphabet chart
+    # (art/realistic-male/letter_specs.py), not from the tracked hand.
+    if cap.get("entry", {}).get("category") == "Алфавит":
+        return {"ok": True, "source": "chart"}
     frames = cap["frames"]
     t0 = frames[0]["t"] if frames else 0
     lo, hi = (core or [0, 1e9])

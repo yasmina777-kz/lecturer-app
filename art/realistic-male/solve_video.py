@@ -478,7 +478,7 @@ def _palm_frame_np(j):
 
 def letter_shape(hands, img, label):
     shape = LETTER_SHAPES.get(label)
-    if not shape or os.environ.get("NO_LETTER_SHAPE"):
+    if not shape or os.environ.get("NO_LETTER_SHAPE") or (label in letter_specs.SPECS and not os.environ.get("NO_LETTER_SPEC")):
         return
     local = np.array(shape["points"], float)
     # the signing hand: the one held higher in the picture
@@ -517,7 +517,14 @@ def _mirror_pose(pts, image):
     return out
 
 
-def normalize_letter(frames):
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import letter_specs  # noqa: E402
+
+HAND_M = 0.088  # wrist to middle knuckle, metres
+SPEC_HAND = [False]  # solving a chart letter (letter_specs): exact finger spreads
+
+
+def normalize_letter(frames, label=""):
     fr = [f for f in frames if f.get("pose")]
     if not fr:
         return
@@ -532,6 +539,30 @@ def normalize_letter(frames):
                 h["image"] = [[1 - x, y, z] for x, y, z in h["image"]]
                 h["world"] = [[-x, y, z] for x, y, z in h["world"]]
                 h["side"] = "Right" if h["side"] == "Left" else "Left"
+    spec = letter_specs.SPECS.get(label)
+    if spec and not os.environ.get("NO_LETTER_SPEC"):
+        # The letter from the chart: wrist on the spot plus the letter's own
+        # movement, the hand built from the description (the clip's tracked
+        # hand is not used).
+        t0, t1 = fr[0]["t"], fr[-1]["t"]
+        local = letter_specs.local_points(spec)
+        for f in fr:
+            u = (f["t"] - t0) / max(t1 - t0, 1e-3)
+            mid = (np.array(f["pose"][11][:2]) + np.array(f["pose"][12][:2])) / 2
+            sw = abs(f["pose"][11][0] - f["pose"][12][0])
+            want = mid + (np.array(SPELL_SPOT) + letter_specs.offset(spec, u)) * sw
+            d = want - np.array(f["pose"][16][:2])
+            for k in (14, 16, 18, 20, 22):
+                f["pose"][k] = [f["pose"][k][0] + d[0], f["pose"][k][1] + d[1]] + list(f["pose"][k][2:])
+            if f.get("world"):
+                sww = abs(f["world"][11][0] - f["world"][12][0])
+                dw = d / max(sw, 1e-3) * sww
+                for k in (14, 16, 18, 20, 22):
+                    f["world"][k] = [f["world"][k][0] + dw[0], f["world"][k][1] + dw[1]] + list(f["world"][k][2:])
+            R = letter_specs.orientation(spec, u)
+            world = (R @ (local * HAND_M).T).T
+            f["hands"] = [{"image": [[want[0], want[1], 0.0]] * 21, "world": np.round(world, 5).tolist(), "side": "Left", "score": 1.0}]
+        return
     rel = lambda f, key: (np.array(f[key][16][:2]) - (np.array(f[key][11][:2]) + np.array(f[key][12][:2])) / 2) / max(abs(f[key][11][0] - f[key][12][0]), 1e-3)
     med_img = np.median([rel(f, "pose") for f in fr], 0)
     for f in fr:
@@ -554,7 +585,9 @@ def normalize_letter(frames):
 # --- solver -----------------------------------------------------------------------------
 def solve_clip(cap):
     if str(cap.get("entry", {}).get("id", "")).startswith("letter") or cap.get("entry", {}).get("category") == "Алфавит":
-        normalize_letter(cap["frames"])
+        normalize_letter(cap["frames"], cap.get("entry", {}).get("label", ""))
+    SPEC_HAND[0] = cap.get("entry", {}).get("label", "") in letter_specs.SPECS and not os.environ.get("NO_LETTER_SPEC") and (
+        str(cap.get("entry", {}).get("id", "")).startswith("letter") or cap.get("entry", {}).get("category") == "Алфавит")
     frames = [f for f in cap["frames"] if f.get("world")]
     if len(frames) < 4:
         raise ValueError("too few pose frames")
@@ -795,13 +828,14 @@ def solve_fingers(q, s, hp):
             s1q = s1 - z * s1.dot(z)
             sp = -signed(y, s1q, z)  # angle from the palm axis, + toward the index side
             lo, hi = SPREAD[f]
-            sp = max(math.radians(lo), min(math.radians(hi), sp))
+            if not SPEC_HAND[0]:  # a chart letter's spread is exact (fingers may press together)
+                sp = max(math.radians(lo), min(math.radians(hi), sp))
             sp *= 1 - 0.75 * min(1.0, flexes[f][0] / math.radians(80))  # fist closes the fan
             spreads[f] = sp
         # Neighbours may not sweep past each other (index ≥ middle ≥ ring ≥ pinky - 4°).
         names = ["Index", "Middle", "Ring", "Pinky"]
         gap = math.radians(3)
-        for _ in range(3):
+        for _ in range(0 if SPEC_HAND[0] else 3):
             for a, b in zip(names, names[1:]):
                 if spreads[a] < spreads[b] + gap:
                     mid = (spreads[a] + spreads[b]) / 2
@@ -814,6 +848,8 @@ def solve_fingers(q, s, hp):
             spreads[f] = math.radians(sp)
     f_c = rot @ (head[P + s + "HandMiddle1"] - head[hand])
     f_c = (f_c - n_c * f_c.dot(n_c)).normalized()
+    if os.environ.get("DEBUG_FINGERS") and hp is not None:
+        print("FINGERS", s, {f: round(math.degrees(v), 1) for f, v in spreads.items()}, {f: [round(math.degrees(x)) for x in v] for f, v in flexes.items()}, flush=True)
     sign = 1 if n_c.cross(f_c).dot(a_c) >= 0 else -1
     # One fixed hinge axis per finger (perpendicular to the palm normal and the
     # finger's straight direction): every joint bends about it, so a curled
@@ -831,6 +867,9 @@ def solve_fingers(q, s, hp):
             target = Quaternion(h, cum) @ d
             q[bname] = orient(bname, target, h) or look(base, target)
             prev, prev_name = q[bname], bname
+    if os.environ.get("DEBUG_FINGERS") and hp is not None:
+        dirs = {f: (q[P + s + "Hand" + f + "1"] @ Y) for f in FINGERS}
+        print("FINGERDIRS", round(math.degrees(dirs["Index"].angle(dirs["Middle"])), 1), round(math.degrees(dirs["Middle"].angle(dirs["Ring"])), 1), flush=True)
     # Thumb: the tracked directions, taken relative to the tracked palm and put
     # on Alex's palm (so a clamped wrist does not swing the thumb across it).
     chain = [P + s + "HandThumb" + str(k) for k in (1, 2, 3)]
