@@ -100,7 +100,7 @@ SPECS = {
     "Ь": letter({"I": S, "M": C, "R": C, "P": C}, "side", point=T(-0.3, -0.95), move="arc"),
     "Э": letter({"I": (20, 60, 40), "M": C, "R": C, "P": C}, "side", point=LEFT, palm=T(0, 0.3, -0.95)),
     "Ю": letter({"I": S, "M": HALF, "R": C, "P": C}, "M3", point=T(-0.4, -0.92)),
-    "Я": letter({"I": S, "M": S, "R": C, "P": C}, "R2", point=T(0.35, -0.94), spreads={"I": -9, "M": 9}),
+    "Я": letter({"I": (-8, 0, 0), "M": (18, 8, 0), "R": C, "P": C}, "R2", point=T(0.2, -0.98), spreads={"I": -12, "M": 13})  # crossed: middle over the index on the palm side,
 }
 
 
