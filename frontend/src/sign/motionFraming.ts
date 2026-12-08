@@ -10,7 +10,7 @@ export function signingBounds(model: THREE.Object3D, clip: THREE.AnimationClip, 
   if (!joints.length) return bounds;
   const mixer = new THREE.AnimationMixer(model);
   const action = mixer.clipAction(clip).play();
-  const point = new THREE.Vector3();
+  const point = new THREE.Vector3(), parentPoint = new THREE.Vector3(), tip = new THREE.Vector3();
   // Captured assets contain a 0.7 s neutral lead-in/out. Frame the sign itself.
   const lead = handOnly ? clip.duration * .3 : Math.min(0.7, clip.duration / 4);
   const handBounds = { Left: new THREE.Box3(), Right: new THREE.Box3() };
@@ -29,7 +29,16 @@ export function signingBounds(model: THREE.Object3D, clip: THREE.AnimationClip, 
       if (/Head/.test(joint.name)) { if (!handOnly) bounds.expandByPoint(point); }
       else {
         const side = joint.name.includes('Left') ? 'Left' : 'Right';
-        if (raised[side]) handBounds[side].expandByPoint(point);
+        if (raised[side]) {
+          handBounds[side].expandByPoint(point);
+          // The last phalanx is a bone head: its fingertip lies one phalanx
+          // further on. Without it the close-up cut the fingertips off.
+          if (/(Thumb|Index|Middle|Ring|Pinky)3$/.test(joint.name) && joint.parent) {
+            joint.parent.getWorldPosition(parentPoint);
+            tip.copy(point).sub(parentPoint).multiplyScalar(1.15).add(point);
+            handBounds[side].expandByPoint(tip);
+          }
+        }
         if (/Hand$/.test(joint.name)) wristHeights[side] = Math.max(wristHeights[side], point.y);
       }
     }
@@ -41,7 +50,7 @@ export function signingBounds(model: THREE.Object3D, clip: THREE.AnimationClip, 
   action.stop();
   mixer.uncacheRoot(model);
   // Bone centres exclude skin thickness, fingertip ends and the crown of the head.
-  return bounds.expandByScalar(handOnly ? 0.045 : 0.09);
+  return bounds.expandByScalar(handOnly ? 0.06 : 0.09);
 }
 
 export function fitSigningFrame(bounds: THREE.Box3, aspect: number, theta: number) {
