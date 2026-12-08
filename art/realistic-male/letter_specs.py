@@ -87,8 +87,9 @@ SPECS = {
     "Ё": letter({"I": (35, 95, 50), "M": (35, 95, 50), "R": (35, 95, 50), "P": (35, 95, 50)}, "M3", move="shake"),
     "Ж": letter({"I": (35, 10, 5), "M": (35, 10, 5), "R": (35, 10, 5), "P": (35, 10, 5)}, "M3", point=LEFT, palm=DOWN),
     "З": letter({"I": S, "M": C, "R": C, "P": C}, "M2", point=T(-0.35, -0.94), move="z"),
-    "И": letter({"I": S, "M": S, "R": C, "P": C}, "R2", spreads=TOGETHER2),
-    "Й": letter({"I": S, "M": S, "R": C, "P": C}, "R2", spreads=TOGETHER2, twist=35),
+    # И, Й: ring and little finger up together; index and middle folded under the thumb
+    "И": letter({"I": C, "M": C, "R": S, "P": S}, "M2", spreads={"R": -10, "P": -6}),
+    "Й": letter({"I": C, "M": C, "R": S, "P": S}, "M2", spreads={"R": -10, "P": -6}, twist=35),
     "К": letter({"I": S, "M": (10, 15, 5), "R": C, "P": C}, "M1", spreads={"I": 4, "M": -4}, move="upleft"),
     "Л": letter({"I": S, "M": S, "R": C, "P": C}, "R2", point=DOWN, palm=BODY, spreads={"I": 9, "M": -9}),
     "М": letter({"I": S, "M": S, "R": S, "P": C}, "P2", point=DOWN, palm=BODY, spreads={"I": 9, "M": 0, "R": -9}),
@@ -96,7 +97,7 @@ SPECS = {
     "О": letter({"I": (30, 60, 35), "M": (30, 55, 30), "R": (30, 50, 30), "P": (30, 45, 25)}, "I3", palm=RIGHT),
     "П": letter({"I": S, "M": S, "R": C, "P": C}, "R2", point=DOWN, palm=BODY, spreads=TOGETHER2),
     "Р": letter({"I": S, "M": (25, 35, 15), "R": C, "P": C}, "M3"),
-    "С": letter({"I": (30, 55, 35), "M": (30, 55, 35), "R": (30, 55, 35), "P": (30, 55, 35)}, "oppose", point=UP, palm=RIGHT, spreads={"I": -3, "M": 0, "R": 3, "P": 6}),  # palm to the side, the «С» faces the signer's left
+    "С": letter({"I": (30, 55, 35), "M": (30, 55, 35), "R": (30, 55, 35), "P": (30, 55, 35)}, "oppose", point=UP, palm=LEFT, spreads={"I": -3, "M": 0, "R": 3, "P": 6}),  # palm to the side: the viewer sees a «С» opening left, as in the chart
     "Т": letter({"I": S, "M": S, "R": S, "P": C}, "P2", point=DOWN, palm=BODY, spreads=TOGETHER3),
     "У": letter({"I": C, "M": C, "R": C, "P": S}, "side", point=T(0.45, -0.89)),
     "Ф": letter({"I": (70, 40, 20), "M": (70, 40, 20), "R": (70, 40, 20), "P": (70, 40, 20)}, "M3", palm=RIGHT),
@@ -106,7 +107,7 @@ SPECS = {
     "Ш": letter({"I": S, "M": S, "R": S, "P": C}, "P2", spreads={"I": -1, "M": 0, "R": 1}),
     "Щ": letter({"I": S, "M": S, "R": S, "P": C}, "P2", spreads={"I": -1, "M": 0, "R": 1}, move="down"),
     "Ъ": letter({"I": HOOK, "M": HOOK, "R": C, "P": C}, "side", point=LEFT, palm=DOWN, move="arc"),
-    "Ы": letter({"I": S, "M": C, "R": C, "P": S}, "side", move="right"),
+    "Ы": letter({"I": S, "M": C, "R": C, "P": S}, "M2", move="right"),
     "Ь": letter({"I": S, "M": C, "R": C, "P": C}, "side", point=T(-0.3, -0.95), move="arc"),
     "Э": letter({"I": (20, 60, 40), "M": C, "R": C, "P": C}, "side", point=LEFT, palm=T(0, 0.3, -0.95)),
     "Ю": letter({"I": S, "M": HALF, "R": C, "P": C}, "M3", point=T(-0.4, -0.92)),
