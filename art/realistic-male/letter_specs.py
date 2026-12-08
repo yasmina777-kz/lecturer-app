@@ -26,7 +26,13 @@ LEN = {"I": (0.45, 0.27, 0.20), "M": (0.50, 0.30, 0.21), "R": (0.47, 0.28, 0.20)
 SPREAD0 = {"I": 6, "M": 0, "R": -6, "P": -12}
 
 
+# A living hand is never ruler-straight: a little bend that grows toward the
+# little finger (index least). Without it the letters looked robotic.
+TONE = {"I": (3, 5, 3), "M": (4, 7, 4), "R": (6, 9, 5), "P": (8, 11, 6)}
+
+
 def finger(f, flex, spread=None):
+    flex = [v + t * (1 - min(1.0, abs(v) / 70)) for v, t in zip(flex, TONE[f])]
     s = math.radians(SPREAD0[f] if spread is None else spread)
     x0, y0 = MCP[f]
     pts, p, th = [], np.array([x0, y0, 0.0]), 0.0
@@ -46,6 +52,10 @@ def thumb(kind, fingers):
         tip = [np.array([0.62, 0.42, 0.10]), np.array([0.86, 0.56, 0.08]), np.array([1.06, 0.68, 0.06])]
     elif kind == "up":      # along the side of the index, pointing up (fist А)
         tip = [np.array([0.50, 0.48, 0.22]), np.array([0.56, 0.74, 0.26]), np.array([0.56, 0.96, 0.26])]
+    elif kind == "oppose":  # curved out from the palm, opposite the fingertips (С)
+        # in the fingers' curl plane (x ~ 0), well out on the palm side: with
+        # the fingers arching over it the hand reads as a «С»
+        tip = [np.array([0.36, 0.38, 0.45]), np.array([0.24, 0.52, 0.78]), np.array([0.12, 0.70, 1.02])]
     elif kind == "across":  # folded over the palm
         tip = [np.array([0.40, 0.48, 0.30]), np.array([0.20, 0.60, 0.40]), np.array([0.02, 0.66, 0.44])]
     else:                   # tip on a finger point: "I3", "M2", "R1"... (finger, joint)
@@ -86,7 +96,7 @@ SPECS = {
     "О": letter({"I": (30, 60, 35), "M": (30, 55, 30), "R": (30, 50, 30), "P": (30, 45, 25)}, "I3", palm=RIGHT),
     "П": letter({"I": S, "M": S, "R": C, "P": C}, "R2", point=DOWN, palm=BODY, spreads=TOGETHER2),
     "Р": letter({"I": S, "M": (25, 35, 15), "R": C, "P": C}, "M3"),
-    "С": letter({"I": (25, 45, 20), "M": (25, 45, 20), "R": (25, 45, 20), "P": (25, 45, 20)}, "side", point=LEFT, palm=T(0, 0.3, -0.95)),
+    "С": letter({"I": (30, 55, 35), "M": (30, 55, 35), "R": (30, 55, 35), "P": (30, 55, 35)}, "oppose", point=UP, palm=RIGHT, spreads={"I": -3, "M": 0, "R": 3, "P": 6}),  # palm to the side, the «С» faces the signer's left
     "Т": letter({"I": S, "M": S, "R": S, "P": C}, "P2", point=DOWN, palm=BODY, spreads=TOGETHER3),
     "У": letter({"I": C, "M": C, "R": C, "P": S}, "side", point=T(0.45, -0.89)),
     "Ф": letter({"I": (70, 40, 20), "M": (70, 40, 20), "R": (70, 40, 20), "P": (70, 40, 20)}, "M3", palm=RIGHT),
@@ -127,6 +137,9 @@ def orientation(spec, u):
         a = math.radians(spec["twist"]) * math.sin(math.pi * phase(u))
         n = n * math.cos(a) + np.cross(y, n) * math.sin(a)
     x = np.cross(y, n)
+    # a living hand is never frozen: a slow sway of ~2° about the knuckle line
+    a = math.radians(2.0) * math.sin(2 * math.pi * 1.3 * u + 0.7)
+    y, n = y * math.cos(a) + n * math.sin(a), n * math.cos(a) - y * math.sin(a)
     return np.stack([x, y, n], 1)
 
 
@@ -137,6 +150,10 @@ def phase(u, a=0.3, b=0.8):
 
 def offset(spec, u):
     """Wrist offset (shoulder widths, picture axes) at clip phase u."""
+    return _move(spec, u) + np.array([0.006 * math.sin(2 * math.pi * 0.9 * u), 0.008 * math.sin(2 * math.pi * 1.1 * u + 1.0)])
+
+
+def _move(spec, u):
     m, t = spec["move"], phase(u)
     if m == "circle":
         a = 2 * math.pi * t
