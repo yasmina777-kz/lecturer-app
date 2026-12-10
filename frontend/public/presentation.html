@@ -44,6 +44,14 @@
   .nav button { background: none; border: 0; color: #fff; font-size: 20px; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
   .nav button:hover, .nav button:focus-visible { background: rgba(255,255,255,.15); outline: none; }
   .nav a { color: #c9c2ff; text-decoration: none; padding: 0 6px; }
+  .nav { transition: opacity .3s; }
+  body.idle .nav { opacity: 0; pointer-events: none; }
+  body.idle { cursor: none; }
+  /* start screen: a click is needed before the browser allows full screen */
+  .start { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(15,13,31,.55); backdrop-filter: blur(2px); border: 0; cursor: pointer; font: inherit; }
+  .start span { background: #fff; color: #6a52e6; font-weight: 700; font-size: clamp(18px, 2.4vw, 30px); padding: .8em 1.6em; border-radius: 999px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  .start small { display: block; margin-top: .5em; color: #fff; font-size: clamp(13px, 1.2vw, 16px); font-weight: 400; text-align: center; }
+  .start[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -78,6 +86,7 @@
     <section class="slide" aria-label="Слайд 5"><img src="/presentation/slide4.jpg" alt="Бизнес-модель" loading="lazy" /></section>
   </div>
 </div>
+<button type="button" class="start" id="start" aria-label="Начать презентацию на весь экран"><div><span>▶ Начать презентацию</span><small>Откроется на весь экран · листать стрелками или кликом</small></div></button>
 <nav class="nav" aria-label="Слайды">
   <button type="button" id="prev" aria-label="Предыдущий слайд">‹</button>
   <span id="count" aria-live="polite">1 / 5</span>
@@ -96,7 +105,23 @@
   show(i);
   document.getElementById("prev").onclick = () => show(i - 1);
   document.getElementById("next").onclick = () => show(i + 1);
-  document.getElementById("fs").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  const root = document.documentElement;
+  const enterFs = () => {
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    (root.requestFullscreen || root.webkitRequestFullscreen)?.call(root)?.catch?.(() => {});
+  };
+  document.getElementById("fs").onclick = () => (document.fullscreenElement || document.webkitFullscreenElement)
+    ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : enterFs();
+  const start = document.getElementById("start");
+  const begin = () => { start.hidden = true; enterFs(); };
+  start.onclick = begin;
+  // Any first key also starts the show in full screen.
+  addEventListener("keydown", (e) => { if (!start.hidden && e.key !== "Tab") { e.preventDefault(); e.stopImmediatePropagation(); begin(); } }, true);
+  // Hide the controls and cursor while presenting.
+  let idle;
+  const wake = () => { document.body.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add("idle"), 2500); };
+  ["mousemove", "keydown", "touchstart"].forEach((t) => addEventListener(t, wake, { passive: true }));
+  wake();
   addEventListener("keydown", (e) => {
     if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(i + 1); }
     if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(i - 1); }
