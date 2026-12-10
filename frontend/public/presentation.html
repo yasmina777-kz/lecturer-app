@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Mentor — презентация</title>
+<meta name="description" content="Презентация проекта AI Mentor с видеопрезентацией" />
+<link rel="icon" href="/favicon.svg" />
+<style>
+  :root { --purple: #6a52e6; --deep: #221c4f; --light: #f3f2fb; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0f0d1f; font-family: -apple-system, "Segoe UI", Arial, sans-serif; }
+  .stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  .deck { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; background: var(--light); }
+  .slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .35s ease; }
+  .slide.active { opacity: 1; visibility: visible; }
+  .slide > img { width: 100%; height: 100%; display: block; }
+  /* clickable spots on slide 1, in % of the slide */
+  .hot { position: absolute; border-radius: 1.4cqw; }
+  .deck { container-type: inline-size; }
+  .watch { display: inline-flex; align-items: center; justify-content: center; gap: .6em; font-weight: 700; text-decoration: none; border-radius: 999px; }
+  .s1-watch { position: absolute; left: 75.4%; top: 88.3%; width: 18.4%; height: 7.3%; background: #fff; color: var(--purple); font-size: 1.6cqw; box-shadow: 0 .3cqw 1cqw rgba(0,0,0,.2); }
+  .s1-site { left: 75.4%; top: 72%; width: 18.4%; height: 14%; }
+  /* video slide */
+  .vs { display: grid; grid-template-columns: 1fr 1fr; height: 100%; }
+  .vs-left { background: var(--light); padding: 0 6cqw; display: flex; flex-direction: column; justify-content: center; }
+  .vs-right { background: var(--purple); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqw; }
+  .label { color: var(--purple); font-weight: 700; letter-spacing: .3em; font-size: 1.4cqw; margin: 0 0 1.2cqw; }
+  h1 { color: var(--deep); font-size: 5.6cqw; margin: 0; line-height: 1.05; }
+  h2 { color: var(--purple); font-size: 3.1cqw; margin: .4cqw 0 2.4cqw; }
+  .lead { color: #4a4670; font-size: 1.7cqw; line-height: 1.45; margin: 0 0 3cqw; max-width: 34cqw; }
+  .vs-left .watch { background: var(--purple); color: #fff; font-size: 2cqw; padding: 1.4cqw 3cqw; align-self: flex-start; }
+  .vs-left .url { color: var(--purple); font-size: 1.5cqw; margin-top: 1.6cqw; }
+  .preview { position: relative; width: 80%; aspect-ratio: 16 / 10; border: .8cqw solid #fff; border-radius: 1.6cqw; overflow: hidden; display: block; box-shadow: 0 .8cqw 2.4cqw rgba(0,0,0,.25); }
+  .preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .preview::after { content: ""; position: absolute; inset: 0; background: rgba(34,28,79,.4); }
+  .play { position: absolute; left: 50%; top: 50%; width: 9cqw; height: 9cqw; transform: translate(-50%,-50%); background: #fff; border-radius: 50%; z-index: 1; display: grid; place-items: center; transition: transform .2s; }
+  .play::before { content: ""; margin-left: 1cqw; border-left: 3cqw solid var(--purple); border-top: 1.8cqw solid transparent; border-bottom: 1.8cqw solid transparent; }
+  .preview:hover .play { transform: translate(-50%,-50%) scale(1.08); }
+  .hint { color: #e3deff; font-size: 1.5cqw; margin: 0; }
+  a:focus-visible { outline: .3cqw solid #ffcc00; outline-offset: .3cqw; }
+  /* controls */
+  .nav { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: rgba(20,18,40,.75); padding: 6px 10px; border-radius: 999px; color: #fff; font-size: 14px; z-index: 5; }
+  .nav button { background: none; border: 0; color: #fff; font-size: 20px; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
+  .nav button:hover, .nav button:focus-visible { background: rgba(255,255,255,.15); outline: none; }
+  .nav a { color: #c9c2ff; text-decoration: none; padding: 0 6px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="deck" id="deck">
+    <section class="slide active" aria-label="Слайд 1">
+      <img src="/presentation/slide1.jpg" alt="AI Mentor — титульный слайд" />
+      <a class="hot s1-site" href="https://ai-mentor-eight-mu.vercel.app" target="_blank" rel="noopener" aria-label="Открыть сайт AI Mentor"></a>
+      <a class="watch s1-watch" href="https://youtu.be/9ZQsCZrmHV4?feature=shared" target="_blank" rel="noopener">▶ Смотреть видео</a>
+    </section>
+    <section class="slide" aria-label="Слайд 2 — видеопрезентация">
+      <div class="vs">
+        <div class="vs-left">
+          <p class="label">ВИДЕОПРЕЗЕНТАЦИЯ</p>
+          <h1>AI Mentor</h1>
+          <h2>в действии</h2>
+          <p class="lead">Урок с носителем, переводчик с 3D-аватаром и проверка жеста камерой — за пару минут.</p>
+          <a class="watch" href="https://youtu.be/9ZQsCZrmHV4?feature=shared" target="_blank" rel="noopener">▶ Смотреть видео</a>
+          <a class="url" href="https://youtu.be/9ZQsCZrmHV4?feature=shared" target="_blank" rel="noopener">youtu.be/9ZQsCZrmHV4</a>
+        </div>
+        <div class="vs-right">
+          <a class="preview" href="https://youtu.be/9ZQsCZrmHV4?feature=shared" target="_blank" rel="noopener" aria-label="Открыть видеопрезентацию на YouTube">
+            <img src="/presentation/video-preview.jpg" alt="Превью видеопрезентации" />
+            <span class="play"></span>
+          </a>
+          <p class="hint">Нажмите — видео откроется на YouTube</p>
+        </div>
+      </div>
+    </section>
+    <section class="slide" aria-label="Слайд 3"><img src="/presentation/slide2.jpg" alt="От азбуки до живого диалога" loading="lazy" /></section>
+    <section class="slide" aria-label="Слайд 4"><img src="/presentation/slide3.jpg" alt="Нейросеть проверяет ваш жест" loading="lazy" /></section>
+    <section class="slide" aria-label="Слайд 5"><img src="/presentation/slide4.jpg" alt="Бизнес-модель" loading="lazy" /></section>
+  </div>
+</div>
+<nav class="nav" aria-label="Слайды">
+  <button type="button" id="prev" aria-label="Предыдущий слайд">‹</button>
+  <span id="count" aria-live="polite">1 / 5</span>
+  <button type="button" id="next" aria-label="Следующий слайд">›</button>
+  <button type="button" id="fs" aria-label="Во весь экран">⛶</button>
+</nav>
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  let i = Math.min(slides.length - 1, Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1));
+  const show = (n) => {
+    i = (n + slides.length) % slides.length;
+    slides.forEach((s, k) => s.classList.toggle("active", k === i));
+    document.getElementById("count").textContent = `${i + 1} / ${slides.length}`;
+    history.replaceState(null, "", `#${i + 1}`);
+  };
+  show(i);
+  document.getElementById("prev").onclick = () => show(i - 1);
+  document.getElementById("next").onclick = () => show(i + 1);
+  document.getElementById("fs").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+  });
+  document.getElementById("deck").addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    show(e.clientX - r.left < r.width / 3 ? i - 1 : i + 1);
+  });
+  let x0 = null;
+  addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener("touchend", (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1); x0 = null; });
+</script>
+</body>
+</html>
